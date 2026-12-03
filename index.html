@@ -378,7 +378,7 @@ body.splash-on #fx-canvas{z-index:1000;}
 body[data-tema="natal"] .spl-festa-txt{color:#E05A4A;text-shadow:0 0 22px rgba(224,90,74,.5);}
 body[data-tema="anonovo"] .spl-festa-txt{color:#F2D27A;text-shadow:0 0 26px rgba(242,210,122,.6);}
 body[data-tema="natal"] .spl-logo,body[data-tema="anonovo"] .spl-logo{width:120px;height:120px;}
-body[data-tema="natal"] #splash{background:radial-gradient(130% 70% at 50% 0%,#3B0A12 0%,#1A0609 38%,#0A0607 72%);cursor:pointer;}
+body[data-tema="natal"] #splash{background:radial-gradient(130% 70% at 50% 0%,#3B0A12 0%,#1A0609 38%,#0A0607 72%);}
 body[data-tema="natal"] #splash .nl-cena{position:absolute;}
 body[data-tema="natal"] #spl-fase1{position:relative;z-index:auto;}
 body[data-tema="natal"] #splash .spl-logo,body[data-tema="natal"] #splash .spl-txt{display:none;}
@@ -390,8 +390,6 @@ body[data-tema="natal"] #spl-festa{margin-bottom:1.2rem;}
 .spl-noel .noel-foto{position:relative;z-index:1;width:270px;height:270px;mix-blend-mode:lighten;animation:nlBoia 5s ease-in-out infinite;}
 .spl-titulo{text-align:center;line-height:1;animation:nlSobe 1.2s ease-out both .3s;}
 .spl-titulo .nl-titulo{font-size:72px;}
-.spl-toque{font-family:Inter,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#E8CF8E;margin-top:1rem;opacity:0;transition:opacity .6s;}
-.spl-toque.on{opacity:.75;animation:nlPisca 2.4s ease-in-out infinite;}
 @keyframes nlSobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.spl-noel::before,.spl-noel .noel-foto,.spl-titulo{animation:none!important;}}
 body[data-tema="anonovo"] #splash{background:radial-gradient(90% 60% at 50% 40%,#2A2208,#0D0D0D 70%);}
@@ -5159,7 +5157,7 @@ function colocarNoel(el, extra = '') {
 function montarFestaSplash(t) {
   const el = $('spl-festa'); if (!el) return;
   if (t === 'natal') {   // abertura de Natal: Papai Noel com raios dourados e "Feliz Natal" em letra cursiva
-    el.innerHTML = '<div class="spl-noel"></div><div class="spl-titulo"><div class="nl-pre">KJota Barbearia deseja</div><div class="nl-titulo">Feliz Natal</div><div class="nl-sub">e um próspero Ano Novo</div></div><div class="spl-toque" id="spl-toque">Toque para entrar</div>';
+    el.innerHTML = '<div class="spl-noel"></div><div class="spl-titulo"><div class="nl-pre">KJota Barbearia deseja</div><div class="nl-titulo">Feliz Natal</div><div class="nl-sub">e um próspero Ano Novo</div></div>';
     colocarNoel(el.querySelector('.spl-noel'));
     const sp = $('splash'), cena = document.querySelector('#login-screen .nl-cena');
     if (sp && cena && !sp.querySelector('.nl-cena')) sp.insertBefore(cena.cloneNode(true), sp.firstChild);
@@ -5354,10 +5352,8 @@ async function rodarSplash() {
   document.body.classList.add('splash-on');
   await Promise.all([new Promise(r => setTimeout(r, 900)), authPrimeiro, temaPublico()]);
   if (document.body.dataset.tema === 'natal' && !reduzMov()) {
-    // abertura de Natal: fica até 7 s; depois que carregou, um toque já entra
-    const falta = Math.max(0, 7000 - (performance.now() - inicioSplash));
-    $('spl-toque') && $('spl-toque').classList.add('on');
-    await new Promise(r => { const fim = () => { clearTimeout(tm); $('splash').removeEventListener('click', fim); r(); }; const tm = setTimeout(fim, falta); $('splash').addEventListener('click', fim); });
+    // abertura de Natal: fica 7 s e entra sozinha
+    await new Promise(r => setTimeout(r, Math.max(0, 7000 - (performance.now() - inicioSplash))));
   } else if (document.body.dataset.tema && document.body.dataset.tema !== 'padrao' && !reduzMov()) await new Promise(r => setTimeout(r, 1300));
   clearInterval(iv); fill.style.width = '100%';
   await new Promise(r => setTimeout(r, 300));
