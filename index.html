@@ -378,7 +378,22 @@ body.splash-on #fx-canvas{z-index:1000;}
 body[data-tema="natal"] .spl-festa-txt{color:#E05A4A;text-shadow:0 0 22px rgba(224,90,74,.5);}
 body[data-tema="anonovo"] .spl-festa-txt{color:#F2D27A;text-shadow:0 0 26px rgba(242,210,122,.6);}
 body[data-tema="natal"] .spl-logo,body[data-tema="anonovo"] .spl-logo{width:120px;height:120px;}
-body[data-tema="natal"] #splash{background:radial-gradient(90% 60% at 50% 40%,#2A0C0C,#0D0D0D 70%);}
+body[data-tema="natal"] #splash{background:radial-gradient(130% 70% at 50% 0%,#3B0A12 0%,#1A0609 38%,#0A0607 72%);cursor:pointer;}
+body[data-tema="natal"] #splash .nl-cena{position:absolute;}
+body[data-tema="natal"] #spl-fase1{position:relative;z-index:auto;}
+body[data-tema="natal"] #splash .spl-logo,body[data-tema="natal"] #splash .spl-txt{display:none;}
+body[data-tema="natal"] #spl-festa{margin-bottom:1.2rem;}
+.spl-noel{position:relative;display:flex;justify-content:center;margin-bottom:.2rem;}
+.spl-noel::before{content:"";position:absolute;left:50%;top:50%;width:380px;height:380px;margin:-190px 0 0 -190px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,214,130,.22) 0deg 4deg,transparent 4deg 18deg);-webkit-mask:radial-gradient(closest-side,transparent 36%,#000 52%,transparent 100%);mask:radial-gradient(closest-side,transparent 36%,#000 52%,transparent 100%);animation:nlGira 40s linear infinite;}
+.spl-noel::after{content:"";position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,190,90,.28),transparent 72%);}
+.spl-noel .noel-foto{position:relative;z-index:1;width:270px;height:270px;mix-blend-mode:lighten;animation:nlBoia 5s ease-in-out infinite;}
+.spl-titulo{text-align:center;line-height:1;animation:nlSobe 1.2s ease-out both .3s;}
+.spl-titulo .nl-titulo{font-size:72px;}
+.spl-toque{font-family:Inter,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#E8CF8E;margin-top:1rem;opacity:0;transition:opacity .6s;}
+.spl-toque.on{opacity:.75;animation:nlPisca 2.4s ease-in-out infinite;}
+@keyframes nlSobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.spl-noel::before,.spl-noel .noel-foto,.spl-titulo{animation:none!important;}}
 body[data-tema="anonovo"] #splash{background:radial-gradient(90% 60% at 50% 40%,#2A2208,#0D0D0D 70%);}
 body[data-tema="natal"] .spl-bar,body[data-tema="anonovo"] .spl-bar{width:180px;height:8px;border-radius:8px;}
 body[data-tema="natal"] .spl-fill{background:repeating-linear-gradient(45deg,#D32F2F 0 8px,#fff 8px 16px);}
@@ -642,7 +657,7 @@ body[data-tema="natal"] #tema-faixa-login{margin:0 0 1.3rem;text-shadow:none;let
 .nl-sub{font-family:Inter,sans-serif;font-size:13px;color:#F1E6D2;opacity:.8;margin-top:.15rem;}
 @keyframes nlBrilhoTxt{to{background-position:220% center}}
 /* cartão de vidro com neve, guirlanda e azevinho */
-body[data-tema="natal"] .login-box{margin-top:14px;overflow:visible;background:linear-gradient(180deg,rgba(40,12,16,.78),rgba(16,10,11,.9));border:1px solid rgba(230,199,106,.38);
+body[data-tema="natal"] .login-box{margin-top:26px;overflow:visible;background:linear-gradient(180deg,rgba(40,12,16,.78),rgba(16,10,11,.9));border:1px solid rgba(230,199,106,.38);
   box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 50px rgba(200,16,46,.14),inset 0 1px 0 rgba(255,236,190,.08);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding-top:2.6rem;}
 body[data-tema="natal"] #login-screen .login-box::before{display:none;}
 body[data-tema="natal"] .nl-neve-topo{display:block;position:absolute;left:-3px;right:-3px;top:-12px;width:calc(100% + 6px);height:30px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));}
@@ -5057,14 +5072,14 @@ function aplicarTema(t) {
   try { localStorage.setItem('kj-tema', t); } catch (e) {}
   const ano = anoNovoNum();
   $('tema-faixa-login').innerHTML = t === 'natal' ? '<div class="nl-pre">KJota Barbearia deseja</div><div class="nl-titulo">Feliz Natal</div><div class="nl-sub">e um próspero Ano Novo</div>' : t === 'anonovo' ? `<span>✨</span> Feliz ${ano} <span>✨</span>` : '';
-  $('tema-faixa-login').hidden = t === 'padrao';
+  $('tema-faixa-login').hidden = t === 'padrao' || t === 'natal';
   document.querySelectorAll('img[data-img="logo"]').forEach(i => {   // logo com gorro no Natal
     const novo = t === 'natal' ? LOGO_NATAL : window.KJ_IMG.logo;
     if (i.getAttribute('src') === novo) return;
     i.onerror = t === 'natal' ? () => { i.onerror = null; i.src = window.KJ_IMG.logo; document.body.classList.add('sem-logo-natal'); } : null;
     i.src = novo;
   });
-  const nl = $('noel-login'); if (t === 'natal') colocarNoel(nl); else nl.innerHTML = ''; nl.hidden = t !== 'natal';
+  const nl = $('noel-login'); nl.innerHTML = ''; nl.hidden = true;
   montarFestaSplash(t);
   const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = t === 'natal' ? '#1A0A0A' : '#0D0D0D';
   fxIniciar(t);
@@ -5143,7 +5158,12 @@ function colocarNoel(el, extra = '') {
 }
 function montarFestaSplash(t) {
   const el = $('spl-festa'); if (!el) return;
-  if (t === 'natal') colocarNoel(el, '<div class="spl-festa-txt">Ho ho ho! Feliz Natal</div>');
+  if (t === 'natal') {   // abertura de Natal: Papai Noel com raios dourados e "Feliz Natal" em letra cursiva
+    el.innerHTML = '<div class="spl-noel"></div><div class="spl-titulo"><div class="nl-pre">KJota Barbearia deseja</div><div class="nl-titulo">Feliz Natal</div><div class="nl-sub">e um próspero Ano Novo</div></div><div class="spl-toque" id="spl-toque">Toque para entrar</div>';
+    colocarNoel(el.querySelector('.spl-noel'));
+    const sp = $('splash'), cena = document.querySelector('#login-screen .nl-cena');
+    if (sp && cena && !sp.querySelector('.nl-cena')) sp.insertBefore(cena.cloneNode(true), sp.firstChild);
+  }
   else el.innerHTML = t === 'anonovo' ? SVG_TACAS + `<div class="spl-festa-txt">Feliz ${anoNovoNum()}!</div>` : '';
   el.hidden = t === 'padrao';
   document.documentElement.style.setProperty('--gorro', `url("${GORRO}")`);
@@ -5329,11 +5349,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 
 /* ════════ INÍCIO ════════ */
 async function rodarSplash() {
-  let pct = 0; const fill = $('spl-fill');
+  let pct = 0; const fill = $('spl-fill'), inicioSplash = performance.now();
   const iv = setInterval(() => { pct = Math.min(92, pct + Math.random() * 18 + 6); fill.style.width = pct + '%'; }, 120);
   document.body.classList.add('splash-on');
   await Promise.all([new Promise(r => setTimeout(r, 900)), authPrimeiro, temaPublico()]);
-  if (document.body.dataset.tema && document.body.dataset.tema !== 'padrao' && !reduzMov()) await new Promise(r => setTimeout(r, 1300));
+  if (document.body.dataset.tema === 'natal' && !reduzMov()) {
+    // abertura de Natal: fica até 7 s; depois que carregou, um toque já entra
+    const falta = Math.max(0, 7000 - (performance.now() - inicioSplash));
+    $('spl-toque') && $('spl-toque').classList.add('on');
+    await new Promise(r => { const fim = () => { clearTimeout(tm); $('splash').removeEventListener('click', fim); r(); }; const tm = setTimeout(fim, falta); $('splash').addEventListener('click', fim); });
+  } else if (document.body.dataset.tema && document.body.dataset.tema !== 'padrao' && !reduzMov()) await new Promise(r => setTimeout(r, 1300));
   clearInterval(iv); fill.style.width = '100%';
   await new Promise(r => setTimeout(r, 300));
   $('splash').classList.add('hide');
