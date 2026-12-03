@@ -293,6 +293,15 @@ body.papel-dono .so-dono,body.papel-cliente .so-cli{display:block;}
 .chip.vip{background:linear-gradient(135deg,#E6C76A,#B8902F);color:#0D0D0D;border-color:transparent;font-weight:700;}
 @media (prefers-reduced-motion: reduce){.roleta-vip-topo h1{animation:none;}}
 .roleta-ponteiro{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid var(--k-cream);z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));}
+body[data-tema="natal"] .roleta-wrap canvas{filter:drop-shadow(0 0 20px rgba(179,18,30,.45)) drop-shadow(0 8px 24px rgba(0,0,0,.5));}
+body[data-tema="natal"] .roleta-ponteiro{border-top-color:#E6C76A;}
+body[data-tema="natal"] .roleta-ponteiro::before{content:"";position:absolute;left:-24px;top:-66px;width:46px;height:38px;background:var(--gorro) center/contain no-repeat;transform:rotate(-14deg);}
+body[data-tema="natal"] .roleta-wrap{margin-top:30px;}
+body[data-tema="natal"] #roleta-btn:not(:disabled){background:linear-gradient(135deg,#C8102E,#7A0C14);color:#FFF;border:1px solid #E6C76A;box-shadow:0 6px 18px rgba(179,18,30,.35);}
+body[data-tema="natal"] .roleta-ganhou{background:linear-gradient(135deg,#3A0A0E,#0F2A1C);border-color:#E6C76A;}
+.roleta-natal-topo{text-align:center;margin-bottom:.4rem;}
+.roleta-natal-topo h1{margin-bottom:.3rem;}
+.roleta-natal-topo .enfeite{font-size:26px;letter-spacing:6px;}
 .roleta-ganhou{text-align:center;background:linear-gradient(135deg,#1A1200,#2A1E00);border:1px solid var(--k-gold-dim);border-radius:14px;padding:1.2rem;margin:1rem auto 0;max-width:380px;animation:fadeIn .4s;}
 .roleta-confete{font-size:40px;}
 .roleta-premio{font-family:var(--font-display);font-size:38px;color:var(--k-gold);letter-spacing:1px;line-height:1.1;}
@@ -4475,7 +4484,9 @@ function proximoGiroTxt() {
 }
 
 /* ── desenho da roleta ── */
-const CORES_FATIA = ['#C9A84C', '#1A1A1A', '#8A6E2E', '#262626'], CORES_VIP = ['#E6C76A', '#0D0D0D', '#B8902F', '#1C160A'];
+const CORES_FATIA = ['#C9A84C', '#1A1A1A', '#8A6E2E', '#262626'], CORES_VIP = ['#E6C76A', '#0D0D0D', '#B8902F', '#1C160A'],
+  CORES_NATAL = ['#C8102E', '#0F5132', '#F5F0E8', '#0B3D26'], CORES_NATAL_VIP = ['#C8102E', '#E6C76A', '#0F5132', '#F5F0E8'];
+const natalRoleta = () => typeof temaAtivo === 'function' && temaAtivo() === 'natal';
 let roletaAng = 0, girando = false;
 function desenharRoleta(ang) {
   const cv = $('roleta-canvas'); if (!cv) return;
@@ -4484,25 +4495,37 @@ function desenharRoleta(ang) {
   cv.width = D2; cv.height = D2;
   const c = cv.getContext('2d'), r = D2 / 2 - 14, cx = D2 / 2, cy = D2 / 2, fatia = Math.PI * 2 / n;
   c.clearRect(0, 0, D2, D2);
-  if (rlQual() === 'plano') { const g = c.createLinearGradient(0, 0, D2, D2); g.addColorStop(0, '#F5E3A3'); g.addColorStop(.5, '#B8902F'); g.addColorStop(1, '#F5E3A3'); c.beginPath(); c.arc(cx, cy, r + 12, 0, Math.PI * 2); c.fillStyle = g; c.fill(); }
+  const natal = natalRoleta();
+  if (natal) {   // aro de bengala doce (vermelho e branco) com borda dourada
+    c.beginPath(); c.arc(cx, cy, r + 13, 0, Math.PI * 2); c.fillStyle = '#E6C76A'; c.fill();
+    const nf = 28; for (let k = 0; k < nf; k++) { c.beginPath(); c.arc(cx, cy, r + 5, k * Math.PI * 2 / nf, (k + 1) * Math.PI * 2 / nf); c.lineWidth = 12; c.strokeStyle = k % 2 ? '#F5F0E8' : '#C8102E'; c.stroke(); }
+  } else if (rlQual() === 'plano') { const g = c.createLinearGradient(0, 0, D2, D2); g.addColorStop(0, '#F5E3A3'); g.addColorStop(.5, '#B8902F'); g.addColorStop(1, '#F5E3A3'); c.beginPath(); c.arc(cx, cy, r + 12, 0, Math.PI * 2); c.fillStyle = g; c.fill(); }
   else { c.beginPath(); c.arc(cx, cy, r + 10, 0, Math.PI * 2); c.fillStyle = '#8A6E2E'; c.fill(); }
   premios.forEach((p, i) => {
-    const cores = rlQual() === 'plano' ? CORES_VIP : CORES_FATIA;
-    const a0 = ang + i * fatia - Math.PI / 2, cor = (i === n - 1 && n % 2) ? (rlQual() === 'plano' ? '#2A2110' : '#3A3A3A') : cores[i % 4];
+    const cores = natal ? (rlQual() === 'plano' ? CORES_NATAL_VIP : CORES_NATAL) : rlQual() === 'plano' ? CORES_VIP : CORES_FATIA;
+    const a0 = ang + i * fatia - Math.PI / 2, cor = (i === n - 1 && n % 2) ? (natal ? '#7A0C14' : rlQual() === 'plano' ? '#2A2110' : '#3A3A3A') : cores[i % 4];
     c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, a0, a0 + fatia); c.closePath(); c.fillStyle = cor; c.fill();
     c.strokeStyle = 'rgba(13,13,13,.6)'; c.lineWidth = 2; c.stroke();
     c.save(); c.translate(cx, cy); c.rotate(a0 + fatia / 2);
-    const claro = ['#C9A84C', '#8A6E2E', '#E6C76A', '#B8902F'].includes(cor);
+    const claro = ['#C9A84C', '#8A6E2E', '#E6C76A', '#B8902F', '#F5F0E8'].includes(cor);
     c.fillStyle = claro ? '#0D0D0D' : '#F5F0E8'; c.textAlign = 'right'; c.textBaseline = 'middle';
     let tam = n > 8 ? 22 : 28; c.font = `${tam}px "Bebas Neue", Impact, sans-serif`;
     const txt = String(p.nome).toUpperCase(); while (c.measureText(txt).width > r - 125 && tam > 14) { tam--; c.font = `${tam}px "Bebas Neue", Impact, sans-serif`; }
     c.fillText(txt, r - 22, 0); c.restore();
   });
   // pinos
-  for (let i = 0; i < n; i++) { const a = ang + i * fatia - Math.PI / 2; c.beginPath(); c.arc(cx + Math.cos(a) * (r + 2), cy + Math.sin(a) * (r + 2), 5, 0, Math.PI * 2); c.fillStyle = '#F5F0E8'; c.fill(); }
+  for (let i = 0; i < n; i++) {
+    const a = ang + i * fatia - Math.PI / 2, px = cx + Math.cos(a) * (r + 2), py = cy + Math.sin(a) * (r + 2);
+    if (natal) {   // bolinhas de árvore de Natal
+      c.beginPath(); c.arc(px, py, 8, 0, Math.PI * 2); c.fillStyle = i % 2 ? '#E6C76A' : '#C8102E'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#0D0D0D'; c.stroke();
+      c.beginPath(); c.arc(px - 2.5, py - 2.5, 2.2, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.85)'; c.fill();
+    } else { c.beginPath(); c.arc(px, py, 5, 0, Math.PI * 2); c.fillStyle = '#F5F0E8'; c.fill(); }
+  }
   // miolo com a logo
-  c.beginPath(); c.arc(cx, cy, 78, 0, Math.PI * 2); c.fillStyle = '#0D0D0D'; c.fill(); c.lineWidth = 6; c.strokeStyle = '#C9A84C'; c.stroke();
-  if (arte.logo) c.drawImage(arte.logo, cx - 66, cy - 66, 132, 132);
+  c.beginPath(); c.arc(cx, cy, 78, 0, Math.PI * 2); c.fillStyle = '#0D0D0D'; c.fill(); c.lineWidth = 6; c.strokeStyle = natal ? '#C8102E' : '#C9A84C'; c.stroke();
+  if (natal) { c.beginPath(); c.arc(cx, cy, 72, 0, Math.PI * 2); c.lineWidth = 2; c.strokeStyle = '#E6C76A'; c.stroke(); }
+  const logo = natal && arte.logoNatal ? arte.logoNatal : arte.logo;
+  if (logo) c.drawImage(logo, cx - 66, cy - 66, 132, 132);
 }
 /* Quantidade de cada prêmio: a chance sai sozinha (mais unidades = mais chance). Acabou = sai da roleta até o dono repor. */
 const temQtd = p => p.qtd !== undefined && p.qtd !== null && p.qtd !== '';
@@ -4585,7 +4608,7 @@ function tique() {
 function mostrarResultado(g) {
   const ganhou = g.tipo !== 'nada';
   $('roleta-resultado').innerHTML = ganhou
-    ? `<div class="roleta-ganhou"><div class="roleta-confete">🎉</div><div class="cm">Você ganhou</div><div class="roleta-premio">${esc(descPremio(g))}</div>
+    ? `<div class="roleta-ganhou"><div class="roleta-confete">${natalRoleta() ? '🎁🎅' : '🎉'}</div><div class="cm">${natalRoleta() ? 'Seu presente de Natal' : 'Você ganhou'}</div><div class="roleta-premio">${esc(descPremio(g))}</div>
        <div class="cm" style="margin:.4rem 0 .6rem;">Mostre este código na barbearia até <b style="color:var(--k-cream)">${fmt(g.validade)}</b>:</div><div class="roleta-codigo">${esc(g.codigo)}</div>
        <div class="cm" style="margin-top:.6rem;">${g.tipo === 'credito' ? 'O crédito entra na sua conta quando a barbearia confirmar.' : 'A barbearia aplica o prêmio no seu atendimento.'}</div></div>`
     : `<div class="roleta-ganhou"><div class="roleta-confete">😅</div><div class="roleta-premio" style="font-size:30px;">${esc(g.nome)}</div><div class="cm">Tente de novo ${proximoGiroTxt()}!</div></div>`;
@@ -4595,8 +4618,10 @@ function mostrarResultado(g) {
 /* ── tela do cliente ── */
 let roletaQualDesenhada = null;
 async function renderRoletaCli() {
-  const cfg = roletaCfg(), vip = rlQual() === 'plano';
-  $('roleta-topo').innerHTML = vip
+  const cfg = roletaCfg(), vip = rlQual() === 'plano', natal = natalRoleta();
+  $('roleta-topo').innerHTML = natal
+    ? `<div class="roleta-natal-topo">${vip ? '<div class="roleta-vip-selo"><i class="ti ti-crown"></i>EXCLUSIVA PARA ASSINANTES</div>' : ''}<div class="enfeite" aria-hidden="true">🎄🎁🎄</div><h1 class="section-title">${vip ? 'Roleta VIP de Natal' : 'Roleta de Natal'}</h1><p class="cm">${vip ? 'Seu presente de assinante está aqui. Gire e boas festas! 🎅' : 'Gire e ganhe um presente de Natal da KJota! 🎅'}</p></div>`
+    : vip
     ? `<div class="roleta-vip-topo"><div class="roleta-vip-selo"><i class="ti ti-crown"></i>EXCLUSIVA PARA ASSINANTES</div><h1 class="section-title" style="margin-bottom:.3rem;">Roleta VIP do Plano</h1><p class="cm">Por ter plano na KJota, você gira a roleta com os melhores prêmios. 👑</p></div>`
     : '<h1 class="section-title" style="margin-bottom:.3rem;text-align:center;">Roleta de prêmios</h1><p class="cm" style="text-align:center;margin-bottom:1rem;">Gire e ganhe desconto, crédito ou brindes da KJota!</p>';
   if (!cfg.ativa) { roletaQualDesenhada = null; $('roleta-area').innerHTML = vazio('ti-lock', vip ? 'A roleta VIP do plano não está disponível no momento.' : 'A roleta de prêmios não está disponível no momento.'); renderMeusPremios(); return; }
@@ -4607,10 +4632,10 @@ async function renderRoletaCli() {
       <button class="btn btn-gold btn-block" id="roleta-btn" data-act="girar" style="max-width:320px;margin:1rem auto 0;"><i class="ti ti-rotate-clockwise"></i>Girar a roleta</button>
       <p class="cm" id="roleta-regra" style="text-align:center;margin-top:.6rem;"></p><div id="roleta-resultado" hidden></div>`;
   }
-  try { await logoArte(); await document.fonts.load('28px "Bebas Neue"'); } catch (e) {}
+  try { await logoArte(); if (natal && !arte.logoNatal) arte.logoNatal = await carregarImg(LOGO_NATAL); await document.fonts.load('28px "Bebas Neue"'); } catch (e) {}
   if (!girando) desenharRoleta(roletaAng);
   const ja = jaGirou();
-  if (!girando) { $('roleta-btn').disabled = ja; $('roleta-btn').innerHTML = ja ? `<i class="ti ti-clock"></i>Volte ${proximoGiroTxt()}` : '<i class="ti ti-rotate-clockwise"></i>Girar a roleta'; }
+  if (!girando) { $('roleta-btn').disabled = ja; $('roleta-btn').innerHTML = ja ? `<i class="ti ti-clock"></i>Volte ${proximoGiroTxt()}` : natal ? '<i class="ti ti-gift"></i>Girar e abrir o presente' : '<i class="ti ti-rotate-clockwise"></i>Girar a roleta'; }
   $('roleta-regra').textContent = `Você pode girar ${FREQ_LBL[cfg.frequencia] || FREQ_LBL.semana}. Os prêmios valem por ${Number(cfg.validadeDias) || 30} dias.`;
   renderMeusPremios();
 }
@@ -4629,6 +4654,7 @@ function blocoRoletaCli() {
   const ja = jaGirou(), disp = D.giros.filter(g => g.status === 'pendente' && !giroExpirado(g)).length;
   if (ja && !disp) return '';
   const vip = rlQual() === 'plano';
+  if (natalRoleta() && !ja) return `<button class="note roleta-chamada" data-act="nav" data-sec="roleta"><i class="ti ti-christmas-tree"></i><div><b>${vip ? 'A Roleta VIP de Natal está liberada! 🎅' : 'Gire a Roleta de Natal! 🎄'}</b> Tem presente esperando por você. Toque para girar.</div></button>`;
   return `<button class="note roleta-chamada" data-act="nav" data-sec="roleta"><i class="ti ${vip ? 'ti-crown' : 'ti-gift'}"></i><div><b>${ja ? `Você tem ${disp} prêmio${disp > 1 ? 's' : ''} para usar!` : vip ? 'Sua Roleta VIP do plano está liberada!' : 'Gire a roleta e ganhe prêmios!'}</b> ${ja ? 'Mostre o código na barbearia.' : vip ? 'Prêmios exclusivos para assinantes. Toque para girar.' : 'Desconto, crédito e brindes. Toque para girar.'}</div></button>`;
 }
 function atualizarNavRoleta() {
