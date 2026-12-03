@@ -5352,8 +5352,8 @@ async function rodarSplash() {
   document.body.classList.add('splash-on');
   await Promise.all([new Promise(r => setTimeout(r, 900)), authPrimeiro, temaPublico()]);
   if (document.body.dataset.tema === 'natal' && !reduzMov()) {
-    // abertura de Natal: fica 7 s e entra sozinha
-    await new Promise(r => setTimeout(r, Math.max(0, 7000 - (performance.now() - inicioSplash))));
+    // abertura de Natal: fica 5 s e entra sozinha
+    await new Promise(r => setTimeout(r, Math.max(0, 5000 - (performance.now() - inicioSplash))));
   } else if (document.body.dataset.tema && document.body.dataset.tema !== 'padrao' && !reduzMov()) await new Promise(r => setTimeout(r, 1300));
   clearInterval(iv); fill.style.width = '100%';
   await new Promise(r => setTimeout(r, 300));
