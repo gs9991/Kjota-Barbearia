@@ -303,7 +303,8 @@ body.papel-dono .so-dono,body.papel-cliente .so-cli{display:block;}
 .rl-premio{margin-bottom:6px;}
 .rl-premio .form-input{padding:.4rem .5rem;font-size:13px;min-height:36px;}
 .rl-chance{display:flex;align-items:center;gap:4px;}
-.rl-chance span{font-size:11px;min-width:38px;}
+.rl-chance span{font-size:11px;min-width:38px;white-space:nowrap;}
+.rl-zero{border-color:var(--k-red)!important;}
 @media (max-width:640px){.rl-head{display:none;}.rl-premio{grid-template-columns:1fr 1fr;background:var(--k-card);padding:8px;border-radius:8px;}.rl-premio input[data-k="nome"]{grid-column:1/-1;}}
 .dias-mes{font-family:var(--font-display);font-size:16px;letter-spacing:1px;color:var(--k-gold);margin:.4rem 0 .5rem;}
 .dias-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;margin-bottom:.8rem;}
@@ -804,9 +805,9 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
             <div class="form-group"><label class="form-label" for="rl-freq">Cada cliente gira</label><select class="form-input" id="rl-freq"><option value="dia">1x por dia</option><option value="semana">1x por semana</option><option value="mes">1x por mês</option><option value="visita">1x a cada atendimento concluído</option></select></div>
             <div class="form-group"><label class="form-label" for="rl-validade">Prêmio vale por (dias)</label><input class="form-input" type="number" min="1" id="rl-validade"/></div>
           </div>
-          <span class="form-label">Prêmios e chances</span>
-          <p class="cm" style="margin:0 0 .6rem;">A chance é um peso: o app mostra a porcentagem real ao lado. Inclua um "Não foi dessa vez" para controlar quantos ganham.</p>
-          <div class="rl-head cm"><span>Prêmio</span><span>Tipo</span><span>Valor</span><span>Chance</span><span></span></div>
+          <span class="form-label">Prêmios e quantidades</span>
+          <p class="cm" style="margin:0 0 .6rem;">Coloque <b>quantas unidades</b> tem de cada prêmio. A chance é calculada sozinha: mais unidades, mais chance. Quando um prêmio acaba, ele sai da roleta até você colocar mais.</p>
+          <div class="rl-head cm"><span>Prêmio</span><span>Tipo</span><span>Valor</span><span>Quantidade</span><span></span></div>
           <div id="rl-premios"></div>
           <div class="row-actions" style="justify-content:space-between;margin-top:.8rem;">
             <button class="btn btn-outline btn-sm" data-act="rl-add"><i class="ti ti-plus"></i>Prêmio</button>
@@ -1424,7 +1425,7 @@ let CONFIG = structuredClone(CFG_PADRAO);
 let CFG_EDIT = null; // cópia em edição na tela de Configurações
 
 const S = { uid: null, role: null, cid: null, nome: '', user: '', secao: null, chatId: null };
-const D = { clientes: [], planos: [], servicos: [], assinantes: [], agendamentos: [], caixa: [], chats: [], espera: [], produtos: [], custos: [], giros: [] };
+const D = { clientes: [], planos: [], servicos: [], assinantes: [], agendamentos: [], caixa: [], chats: [], espera: [], produtos: [], custos: [], giros: [], estoque: null };
 let unsubs = [];
 let cadastrando = false;
 let prontoResolver = null, dadosProntos = null;
@@ -1750,6 +1751,8 @@ function iniciarOuvintes() {
   });
 
   ouvir('config', doc(db, 'config', 'geral'), snap => { CONFIG = mergeConfig(snap.exists() ? snap.data() : null); aplicarMarca(); });
+  // quantas unidades de cada prêmio da roleta já saíram (se as regras ainda não liberarem, a roleta funciona sem limite)
+  unsubs.push(onSnapshot(collection(db, 'roleta_estoque'), snap => { D.estoque = Object.fromEntries(snap.docs.map(d => [d.id, Number(d.data().usados) || 0])); agendarRender(); }, () => { D.estoque = null; }));
   lista('servicos', 'servicos', collection(db, 'servicos'), (a, b) => String(a.nome).localeCompare(String(b.nome)));
   lista('planos', 'planos', collection(db, 'planos'), (a, b) => (Number(a.preco) || 0) - (Number(b.preco) || 0));
 
@@ -4476,7 +4479,8 @@ const CORES_FATIA = ['#C9A84C', '#1A1A1A', '#8A6E2E', '#262626'], CORES_VIP = ['
 let roletaAng = 0, girando = false;
 function desenharRoleta(ang) {
   const cv = $('roleta-canvas'); if (!cv) return;
-  const premios = roletaCfg().premios, n = premios.length, D2 = 640;
+  const premios = rodaLista || premiosDisponiveis(), n = premios.length, D2 = 640;
+  if (!n) return;
   cv.width = D2; cv.height = D2;
   const c = cv.getContext('2d'), r = D2 / 2 - 14, cx = D2 / 2, cy = D2 / 2, fatia = Math.PI * 2 / n;
   c.clearRect(0, 0, D2, D2);
@@ -4500,12 +4504,20 @@ function desenharRoleta(ang) {
   c.beginPath(); c.arc(cx, cy, 78, 0, Math.PI * 2); c.fillStyle = '#0D0D0D'; c.fill(); c.lineWidth = 6; c.strokeStyle = '#C9A84C'; c.stroke();
   if (arte.logo) c.drawImage(arte.logo, cx - 66, cy - 66, 132, 132);
 }
-function sortearPremio() {
-  const premios = roletaCfg().premios, total = premios.reduce((t, p) => t + Math.max(0, Number(p.chance) || 0), 0);
+/* Quantidade de cada prêmio: a chance sai sozinha (mais unidades = mais chance). Acabou = sai da roleta até o dono repor. */
+const temQtd = p => p.qtd !== undefined && p.qtd !== null && p.qtd !== '';
+const usadosDe = (q, p) => (D.estoque && D.estoque[q + '_' + p.id]) || 0;
+const restante = (q, p) => temQtd(p) ? Math.max(0, (Number(p.qtd) || 0) - usadosDe(q, p)) : Infinity;
+const pesoDe = (q, p) => temQtd(p) ? restante(q, p) : Math.max(0, Number(p.chance) || 0);
+const premiosDisponiveis = (q = rlQual()) => roletaCfg(q).premios.filter(p => pesoDe(q, p) > 0);
+const roletaEsgotada = (q = rlQual()) => !premiosDisponiveis(q).some(p => p.tipo !== 'nada');
+let rodaLista = null;   // lista congelada enquanto a roleta gira
+function sortearDe(lista, q) {
+  const total = lista.reduce((t, p) => t + pesoDe(q, p), 0);
   const rnd = (crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296) * total;
   let acc = 0;
-  for (let i = 0; i < premios.length; i++) { acc += Math.max(0, Number(premios[i].chance) || 0); if (rnd < acc) return i; }
-  return premios.length - 1;
+  for (let i = 0; i < lista.length; i++) { acc += pesoDe(q, lista[i]); if (rnd < acc) return i; }
+  return lista.length - 1;
 }
 async function girarRoleta() {
   if (girando) return;
@@ -4514,9 +4526,35 @@ async function girarRoleta() {
   if (rlQual() === 'plano' && !temPlanoAtivo()) return toast('Essa roleta é só para quem tem plano ativo.', true);
   if (jaGirou()) return toast(`Você já girou. Volte ${proximoGiroTxt()}!`, true);
   if (cfg.frequencia === 'visita' && !(Number((getCliente(S.cid) || {}).visitas) > 0) && D.giros.length) return toast('Você ganha um novo giro a cada atendimento concluído.', true);
+  const q = rlQual(), lista = premiosDisponiveis(q);
+  if (!lista.some(x => x.tipo !== 'nada')) { renderRoletaCli(); return toast('Os prêmios acabaram por enquanto. Volte em breve!', true); }
   girando = true; $('roleta-btn').disabled = true;
   destravarSom();
-  const idx = sortearPremio(), p = cfg.premios[idx], n = cfg.premios.length, fatia = Math.PI * 2 / n;
+  const montarGiro = p => { const ganhou = p.tipo !== 'nada'; return { cliente: S.cid, clienteNome: S.nome, roleta: q, premioId: p.id, nome: p.nome, tipo: p.tipo, valor: Number(p.valor) || 0,
+    status: ganhou ? 'pendente' : 'nada', periodo: chavePeriodo(), validade: ganhou ? addDias(hoje(), Number(cfg.validadeDias) || 30) : null,
+    codigo: ganhou ? Math.random().toString(36).slice(2, 7).toUpperCase() : null, criadoEm: serverTimestamp() }; };
+  let idx = -1, p = null, giro = null;
+  try {
+    for (let tent = 0; tent < 4 && lista.length; tent++) {
+      idx = sortearDe(lista, q); p = lista[idx]; giro = montarGiro(p);
+      if (!temQtd(p) || D.estoque === null) { await setDoc(doc(db, 'giros', idGiro()), giro); break; }
+      try {
+        await runTransaction(db, async tx => {
+          const ref = doc(db, 'roleta_estoque', q + '_' + p.id), s = await tx.get(ref), u = s.exists() ? Number(s.data().usados) || 0 : 0;
+          if (u >= (Number(p.qtd) || 0)) throw Object.assign(new Error('ESGOTOU'), { esgotou: true });
+          tx.set(ref, { usados: u + 1 });
+          tx.set(doc(db, 'giros', idGiro()), giro);
+        });
+        break;
+      } catch (e) { if (!e.esgotou) throw e; lista.splice(idx, 1); p = null; }   // acabou nesse instante: sorteia de novo
+    }
+    if (!p) throw Object.assign(new Error('ACABOU'), { amigavel: 'Os prêmios acabaram por enquanto. Volte em breve!' });
+  } catch (e) {
+    girando = false; rodaLista = null; renderRoletaCli();
+    return toast(e.code === 'permission-denied' ? `Você já girou. Volte ${proximoGiroTxt()}!` : e.amigavel || erroAmigavel(e), true);
+  }
+  rodaLista = lista.slice(); desenharRoleta(roletaAng);
+  const n = rodaLista.length, fatia = Math.PI * 2 / n;
   // posição final: centro da fatia sorteada embaixo do ponteiro (topo), com um desvio pequeno e 6 voltas
   const desvio = (Math.random() - .5) * fatia * .6;
   const alvo = -(idx * fatia + fatia / 2) + desvio;
@@ -4535,15 +4573,9 @@ async function girarRoleta() {
     requestAnimationFrame(passo);
   });
   const ganhou = p.tipo !== 'nada';
-  const giro = { cliente: S.cid, clienteNome: S.nome, roleta: rlQual(), premioId: p.id, nome: p.nome, tipo: p.tipo, valor: Number(p.valor) || 0,
-    status: ganhou ? 'pendente' : 'nada', periodo: chavePeriodo(), validade: ganhou ? addDias(hoje(), Number(cfg.validadeDias) || 30) : null,
-    codigo: ganhou ? Math.random().toString(36).slice(2, 7).toUpperCase() : null, criadoEm: serverTimestamp() };
-  try {
-    await setDoc(doc(db, 'giros', idGiro()), giro);
-    mostrarResultado(giro);
-    if (ganhou) { tocarSom(); try { navigator.vibrate && navigator.vibrate([100, 60, 100, 60, 250]); } catch (e) {} }
-  } catch (e) { toast(e.code === 'permission-denied' ? `Você já girou. Volte ${proximoGiroTxt()}!` : erroAmigavel(e), true); }
-  finally { girando = false; renderRoletaCli(); }
+  mostrarResultado(giro);
+  if (ganhou) { tocarSom(); try { navigator.vibrate && navigator.vibrate([100, 60, 100, 60, 250]); } catch (e) {} }
+  girando = false; rodaLista = null; renderRoletaCli();
 }
 function tique() {
   if (!audioCtx || !somLigado()) return;
@@ -4568,6 +4600,7 @@ async function renderRoletaCli() {
     ? `<div class="roleta-vip-topo"><div class="roleta-vip-selo"><i class="ti ti-crown"></i>EXCLUSIVA PARA ASSINANTES</div><h1 class="section-title" style="margin-bottom:.3rem;">Roleta VIP do Plano</h1><p class="cm">Por ter plano na KJota, você gira a roleta com os melhores prêmios. 👑</p></div>`
     : '<h1 class="section-title" style="margin-bottom:.3rem;text-align:center;">Roleta de prêmios</h1><p class="cm" style="text-align:center;margin-bottom:1rem;">Gire e ganhe desconto, crédito ou brindes da KJota!</p>';
   if (!cfg.ativa) { roletaQualDesenhada = null; $('roleta-area').innerHTML = vazio('ti-lock', vip ? 'A roleta VIP do plano não está disponível no momento.' : 'A roleta de prêmios não está disponível no momento.'); renderMeusPremios(); return; }
+  if (!girando && roletaEsgotada() && !($('roleta-resultado') && !$('roleta-resultado').hidden)) { roletaQualDesenhada = null; $('roleta-area').innerHTML = vazio('ti-gift-off', 'Os prêmios da roleta acabaram por enquanto. Volte em breve!'); renderMeusPremios(); return; }
   if (roletaQualDesenhada !== rlQual() && !girando) { $('roleta-area').innerHTML = ''; roletaQualDesenhada = rlQual(); roletaAng = 0; }
   if (!$('roleta-canvas')) {
     $('roleta-area').innerHTML = `<div class="roleta-wrap${vip ? ' vip' : ''}"><div class="roleta-ponteiro" aria-hidden="true"></div><canvas id="roleta-canvas" aria-label="${vip ? 'Roleta VIP do plano' : 'Roleta de prêmios'}"></canvas></div>
@@ -4604,9 +4637,14 @@ function atualizarNavRoleta() {
 }
 
 /* ── tela do dono ── */
-let roletaEdit = null;
+let roletaEdit = null, roletaSujo = false;
 function renderRoletaDono() {
-  if (!roletaEdit) roletaEdit = structuredClone(roletaCfg(rlAba));
+  if (roletaEdit && !roletaEdit._comEstoque && D.estoque !== null && !roletaSujo) roletaEdit = null;   // o estoque chegou depois: recalcula
+  if (!roletaEdit) {   // o campo mostra quantas unidades ainda restam
+    roletaEdit = structuredClone(roletaCfg(rlAba)); roletaSujo = false;
+    Object.defineProperty(roletaEdit, '_comEstoque', { value: D.estoque !== null, enumerable: false });
+    roletaEdit.premios.forEach(p => { p.qtd = temQtd(p) ? restante(rlAba, p) : Math.max(0, Number(p.chance) || 0); });
+  }
   const vip = rlAba === 'plano';
   document.querySelectorAll('[data-act="rl-aba"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === rlAba)));
   $('rl-card').classList.toggle('vip', vip);
@@ -4617,12 +4655,12 @@ function renderRoletaDono() {
     : '<i class="ti ti-users"></i><div><b>Clientes sem plano veem esta roleta.</b> Quem tem plano ativo gira a Roleta do plano.</div>';
   $('rl-ativa').checked = !!roletaEdit.ativa;
   $('rl-freq').value = roletaEdit.frequencia; $('rl-validade').value = roletaEdit.validadeDias;
-  const total = roletaEdit.premios.reduce((t, p) => t + Math.max(0, Number(p.chance) || 0), 0) || 1;
+  const total = roletaEdit.premios.reduce((t, p) => t + Math.max(0, Number(p.qtd) || 0), 0) || 1;
   $('rl-premios').innerHTML = roletaEdit.premios.map((p, i) => `<div class="rl-premio">
     <input class="form-input" type="text" value="${esc(p.nome)}" data-input="rl-campo" data-i="${i}" data-k="nome" aria-label="Nome do prêmio" placeholder="Ex: 10% de desconto"/>
     <select class="form-input" data-change="rl-campo" data-i="${i}" data-k="tipo" aria-label="Tipo">${Object.entries(TIPO_LBL).map(([k, t]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
     <input class="form-input" type="number" min="0" step="0.01" value="${Number(p.valor) || 0}" data-input="rl-campo" data-i="${i}" data-k="valor" aria-label="Valor"${p.tipo === 'credito' || p.tipo === 'desconto' ? '' : ' disabled'}/>
-    <div class="rl-chance"><input class="form-input" type="number" min="0" step="1" value="${Number(p.chance) || 0}" data-input="rl-campo" data-i="${i}" data-k="chance" aria-label="Peso da chance"/><span class="cm">${Math.round((Math.max(0, Number(p.chance) || 0) / total) * 1000) / 10}%</span></div>
+    <div class="rl-chance"><input class="form-input${(Number(p.qtd) || 0) <= 0 ? ' rl-zero' : ''}" type="number" min="0" step="1" value="${Number(p.qtd) || 0}" data-input="rl-campo" data-i="${i}" data-k="qtd" aria-label="Quantidade"/><span class="cm">${(Number(p.qtd) || 0) <= 0 ? '<b style="color:var(--k-red)">acabou</b>' : Math.round((Math.max(0, Number(p.qtd) || 0) / total) * 1000) / 10 + '%'}</span></div>
     <button class="btn btn-danger btn-sm" data-act="rl-rem" data-i="${i}" aria-label="Remover prêmio"><i class="ti ti-trash"></i></button></div>`).join('');
   renderGanhadores();
 }
@@ -4641,15 +4679,20 @@ function renderGanhadores() {
 async function salvarRoleta() {
   const r = roletaEdit;
   r.ativa = $('rl-ativa').checked; r.frequencia = $('rl-freq').value; r.validadeDias = Number($('rl-validade').value) || 30;
-  r.premios = r.premios.map(p => ({ ...p, nome: String(p.nome || '').trim(), valor: Number(p.valor) || 0, chance: Math.max(0, Number(p.chance) || 0) })).filter(p => p.nome);
+  r.premios = r.premios.map(p => { const qtd = Math.max(0, Math.floor(Number(p.qtd) || 0)); return { ...p, nome: String(p.nome || '').trim(), valor: Number(p.valor) || 0, qtd, chance: qtd }; }).filter(p => p.nome);
   if (r.premios.length < 2) return toast('Cadastre pelo menos 2 prêmios (pode ser um "Não foi dessa vez").', true);
   if (r.premios.length > 12) return toast('Máximo de 12 prêmios na roleta.', true);
-  if (!r.premios.some(p => p.chance > 0)) return toast('Coloque chance em pelo menos um prêmio.', true);
+  if (!r.premios.some(p => p.qtd > 0 && p.tipo !== 'nada')) return toast('Coloque quantidade em pelo menos um prêmio.', true);
   await comLoading('Salvando', async () => {
     try {
       const campo = rlAba === 'plano' ? 'roletaPlano' : 'roleta', nome = rlAba === 'plano' ? 'Roleta do plano' : 'Roleta geral';
-      await setDoc(doc(db, 'config', 'geral'), { [campo]: r }, { merge: true }); CONFIG[campo] = structuredClone(r);
-      toast(r.ativa ? `${nome} salva e ativada!` : `${nome} salva (desativada).`); renderRoletaDono();
+      const b = writeBatch(db);   // a quantidade digitada vira o novo estoque: zera o contador de cada prêmio
+      b.set(doc(db, 'config', 'geral'), { [campo]: r }, { merge: true });
+      r.premios.forEach(p => b.set(doc(db, 'roleta_estoque', rlAba + '_' + p.id), { usados: 0 }));
+      let semRegra = false;
+      try { await b.commit(); } catch (e) { if (e.code !== 'permission-denied') throw e; semRegra = true; await setDoc(doc(db, 'config', 'geral'), { [campo]: r }, { merge: true }); }
+      CONFIG[campo] = structuredClone(r); roletaEdit = null;
+      toast(semRegra ? 'Roleta salva, mas a quantidade só vai valer depois de atualizar as regras do Firebase.' : r.ativa ? `${nome} salva e ativada!` : `${nome} salva (desativada).`, semRegra); renderRoletaDono();
     }
     catch (e) { toast(erroAmigavel(e), true); }
   });
@@ -5081,8 +5124,8 @@ const ACT = {
   'backup': backupCompleto, 'exportar': el => exportarCSV(el.dataset.c), 'reparar': repararDados,
   'ir-backup': () => { goTo('config'); setTimeout(() => $('card-backup').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); },
   'girar': girarRoleta,
-  'rl-add': () => { roletaEdit.premios.push({ id: 'p' + Date.now(), nome: '', tipo: 'brinde', valor: 0, chance: 10 }); renderRoletaDono(); },
-  'rl-rem': el => { roletaEdit.premios.splice(Number(el.dataset.i), 1); renderRoletaDono(); },
+  'rl-add': () => { roletaSujo = true; roletaEdit.premios.push({ id: 'p' + Date.now(), nome: '', tipo: 'brinde', valor: 0, qtd: 10 }); renderRoletaDono(); },
+  'rl-rem': el => { roletaSujo = true; roletaEdit.premios.splice(Number(el.dataset.i), 1); renderRoletaDono(); },
   'rl-salvar': salvarRoleta,
   'rl-desfazer': () => { roletaEdit = null; renderRoletaDono(); },
   'rl-aba': el => { if (el.dataset.q === rlAba) return; rlAba = el.dataset.q; roletaEdit = null; renderRoletaDono(); },
@@ -5166,9 +5209,9 @@ const CHANGE = {
   'as-plano': precoNoCampo, 'ep-cortesia': () => { $('ep-val-grupo').hidden = $('ep-cortesia').checked; }, 'ctl-busca': () => renderControle(), 'as-cortesia': precoNoCampo, 'as-cli': assinPrepararCliente,
   'vd-total': atualizarTotalVenda,
   'cfg-janela': () => renderLiberacoes(),
-  'rl-campo': el => { const p = roletaEdit.premios[Number(el.dataset.i)]; p[el.dataset.k] = el.value;
+  'rl-campo': el => { roletaSujo = true; const p = roletaEdit.premios[Number(el.dataset.i)]; p[el.dataset.k] = el.value;
     if (el.dataset.k === 'tipo') { if (el.value === 'nada') p.nome = p.nome || 'Não foi dessa vez'; renderRoletaDono(); }
-    else if (el.dataset.k === 'chance') { const total = roletaEdit.premios.reduce((t, x) => t + Math.max(0, Number(x.chance) || 0), 0) || 1; document.querySelectorAll('.rl-chance span').forEach((sp, i) => { sp.textContent = Math.round(Math.max(0, Number(roletaEdit.premios[i].chance) || 0) / total * 1000) / 10 + '%'; }); } },
+    else if (el.dataset.k === 'qtd') { const total = roletaEdit.premios.reduce((t, x) => t + Math.max(0, Number(x.qtd) || 0), 0) || 1; document.querySelectorAll('.rl-chance span').forEach((sp, i) => { const q = Math.max(0, Number(roletaEdit.premios[i].qtd) || 0); sp.innerHTML = q ? Math.round(q / total * 1000) / 10 + '%' : '<b style="color:var(--k-red)">acabou</b>'; }); } },
   'wi-svc': () => renderBalcao(true),
   'wi-horas': () => horariosBalcao(),
   'arte-campo': el => { arte.v[el.dataset.k] = el.value; atualizarArte(); },

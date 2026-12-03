@@ -118,6 +118,15 @@ service cloud.firestore {
     // Senhas da versão antiga: só o dono (para a migração, que depois apaga tudo)
     // Roleta: cada giro tem um ID por cliente e período, então só dá para girar uma vez.
     // O prêmio só vale quando o dono confirma (crédito entra na conta nesse momento).
+    // estoque da roleta: quantas unidades de cada prêmio já saíram.
+    // O cliente só consegue somar 1 (quando ganha no giro); o dono zera ao repor.
+    match /roleta_estoque/{id} {
+      allow read: if logado();
+      allow write: if isAdmin();
+      allow create: if logado() && request.resource.data.keys().hasOnly(['usados']) && request.resource.data.usados == 1;
+      allow update: if logado() && request.resource.data.keys().hasOnly(['usados']) && request.resource.data.usados == resource.data.usados + 1;
+    }
+
     match /giros/{id} {
       allow read: if isAdmin() || (logado() && resource.data.cliente == meuCid());
       allow create: if logado()
