@@ -815,7 +815,7 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
             <div class="form-group"><label class="form-label" for="rl-validade">Prêmio vale por (dias)</label><input class="form-input" type="number" min="1" id="rl-validade"/></div>
           </div>
           <span class="form-label">Prêmios e quantidades</span>
-          <p class="cm" style="margin:0 0 .6rem;">Coloque <b>quantas unidades</b> tem de cada prêmio. A chance é calculada sozinha: mais unidades, mais chance. Quando um prêmio acaba, ele sai da roleta até você colocar mais.</p>
+          <p class="cm" style="margin:0 0 .6rem;">Coloque <b>quantas unidades</b> tem de cada prêmio. Quando um prêmio acaba, ele sai da roleta até você colocar mais.</p>
           <div class="rl-head cm"><span>Prêmio</span><span>Tipo</span><span>Valor</span><span>Quantidade</span><span></span></div>
           <div id="rl-premios"></div>
           <div class="row-actions" style="justify-content:space-between;margin-top:.8rem;">
@@ -4681,12 +4681,11 @@ function renderRoletaDono() {
     : '<i class="ti ti-users"></i><div><b>Clientes sem plano veem esta roleta.</b> Quem tem plano ativo gira a Roleta do plano.</div>';
   $('rl-ativa').checked = !!roletaEdit.ativa;
   $('rl-freq').value = roletaEdit.frequencia; $('rl-validade').value = roletaEdit.validadeDias;
-  const total = roletaEdit.premios.reduce((t, p) => t + Math.max(0, Number(p.qtd) || 0), 0) || 1;
   $('rl-premios').innerHTML = roletaEdit.premios.map((p, i) => `<div class="rl-premio">
     <input class="form-input" type="text" value="${esc(p.nome)}" data-input="rl-campo" data-i="${i}" data-k="nome" aria-label="Nome do prêmio" placeholder="Ex: 10% de desconto"/>
     <select class="form-input" data-change="rl-campo" data-i="${i}" data-k="tipo" aria-label="Tipo">${Object.entries(TIPO_LBL).map(([k, t]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
     <input class="form-input" type="number" min="0" step="0.01" value="${Number(p.valor) || 0}" data-input="rl-campo" data-i="${i}" data-k="valor" aria-label="Valor"${p.tipo === 'credito' || p.tipo === 'desconto' ? '' : ' disabled'}/>
-    <div class="rl-chance"><input class="form-input${(Number(p.qtd) || 0) <= 0 ? ' rl-zero' : ''}" type="number" min="0" step="1" value="${Number(p.qtd) || 0}" data-input="rl-campo" data-i="${i}" data-k="qtd" aria-label="Quantidade"/><span class="cm">${(Number(p.qtd) || 0) <= 0 ? '<b style="color:var(--k-red)">acabou</b>' : Math.round((Math.max(0, Number(p.qtd) || 0) / total) * 1000) / 10 + '%'}</span></div>
+    <div class="rl-chance"><input class="form-input${(Number(p.qtd) || 0) <= 0 ? ' rl-zero' : ''}" type="number" min="0" step="1" value="${Number(p.qtd) || 0}" data-input="rl-campo" data-i="${i}" data-k="qtd" aria-label="Quantidade"/><span class="cm">${(Number(p.qtd) || 0) <= 0 ? '<b style="color:var(--k-red)">acabou</b>' : 'unid.'}</span></div>
     <button class="btn btn-danger btn-sm" data-act="rl-rem" data-i="${i}" aria-label="Remover prêmio"><i class="ti ti-trash"></i></button></div>`).join('');
   renderGanhadores();
 }
@@ -5237,7 +5236,7 @@ const CHANGE = {
   'cfg-janela': () => renderLiberacoes(),
   'rl-campo': el => { roletaSujo = true; const p = roletaEdit.premios[Number(el.dataset.i)]; p[el.dataset.k] = el.value;
     if (el.dataset.k === 'tipo') { if (el.value === 'nada') p.nome = p.nome || 'Não foi dessa vez'; renderRoletaDono(); }
-    else if (el.dataset.k === 'qtd') { const total = roletaEdit.premios.reduce((t, x) => t + Math.max(0, Number(x.qtd) || 0), 0) || 1; document.querySelectorAll('.rl-chance span').forEach((sp, i) => { const q = Math.max(0, Number(roletaEdit.premios[i].qtd) || 0); sp.innerHTML = q ? Math.round(q / total * 1000) / 10 + '%' : '<b style="color:var(--k-red)">acabou</b>'; }); } },
+    else if (el.dataset.k === 'qtd') { const q = Math.max(0, Number(el.value) || 0); el.classList.toggle('rl-zero', !q); const sp = el.parentElement.querySelector('span'); if (sp) sp.innerHTML = q ? 'unid.' : '<b style="color:var(--k-red)">acabou</b>'; } },
   'wi-svc': () => renderBalcao(true),
   'wi-horas': () => horariosBalcao(),
   'arte-campo': el => { arte.v[el.dataset.k] = el.value; atualizarArte(); },
