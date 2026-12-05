@@ -352,6 +352,7 @@ body[data-tema="natal"] .header::after,body[data-tema="natal"] .login-box::befor
   background-image:radial-gradient(circle,#E74C3C 3.5px,transparent 4.5px),radial-gradient(circle,#F1C40F 3.5px,transparent 4.5px),radial-gradient(circle,#2ECC71 3.5px,transparent 4.5px),linear-gradient(#3A3A3A,#3A3A3A);
   background-size:54px 12px,54px 12px,54px 12px,100% 1px;background-position:0 2px,18px 4px,36px 2px,0 3px;background-repeat:repeat-x;animation:piscaLuz 1.8s ease-in-out infinite;}
 body[data-tema="natal"] .header::after{bottom:-12px;}
+body[data-tema="natal"] .nav{padding-top:12px;}
 body[data-tema="natal"] .login-box{position:relative;border-color:#5A1A1A;}
 body[data-tema="natal"] .login-box::before{top:-6px;border-radius:16px 16px 0 0;}
 body[data-tema="natal"] .nav-btn[aria-current="page"]{border-bottom-color:#E05A4A;}
@@ -1448,6 +1449,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const pad = n => String(n).padStart(2, '0');
 const dataISO = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); // data LOCAL (sem UTC)
 const hoje = () => dataISO(new Date());
+const clonar = v => (typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)));   // iPhone antigo não tem structuredClone
 const deISO = ds => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d); };
 const addDias = (ds, n) => { const d = deISO(ds); d.setDate(d.getDate() + n); return dataISO(d); };
 const addMeses = (ds, n) => {
@@ -1492,7 +1494,7 @@ const CFG_PADRAO = {
   },
   folgas: [], bloqueios: [], googleUrl: '', vapidKey: ''
 };
-let CONFIG = structuredClone(CFG_PADRAO);
+let CONFIG = clonar(CFG_PADRAO);
 let CFG_EDIT = null; // cópia em edição na tela de Configurações
 
 const S = { uid: null, role: null, cid: null, nome: '', user: '', secao: null, chatId: null };
@@ -1502,9 +1504,9 @@ let cadastrando = false;
 let prontoResolver = null, dadosProntos = null;
 
 function mergeConfig(dados) {
-  const c = structuredClone(CFG_PADRAO);
+  const c = clonar(CFG_PADRAO);
   Object.assign(c, dados || {});
-  c.horarios = structuredClone(CFG_PADRAO.horarios);
+  c.horarios = clonar(CFG_PADRAO.horarios);
   if (dados && dados.horarios) for (const k of Object.keys(c.horarios)) Object.assign(c.horarios[k], dados.horarios[k] || {});
   c.folgas = Array.isArray(dados && dados.folgas) ? dados.folgas : [];
   c.bloqueios = Array.isArray(dados && dados.bloqueios) ? dados.bloqueios : [];
@@ -1590,6 +1592,9 @@ let loadN = 0;
 function loading(msg) { loadN++; $('loading-msg').textContent = msg || 'Carregando'; $('loading').classList.add('show'); }
 function unloading(tudo) { loadN = tudo ? 0 : Math.max(0, loadN - 1); if (!loadN) $('loading').classList.remove('show'); }
 async function comLoading(msg, fn) { loading(msg); try { return await fn(); } finally { unloading(); } }
+function registrarErro(onde, e) {
+  try { const l = JSON.parse(localStorage.getItem('kj-erros') || '[]'); l.unshift({ quando: new Date().toISOString(), onde, code: e && e.code || '', msg: String(e && e.message || e).slice(0, 200) }); localStorage.setItem('kj-erros', JSON.stringify(l.slice(0, 10))); } catch (x) {}
+}
 function erroAmigavel(e, padrao) {
   console.error(e);
   const c = e && e.code || '';
@@ -2999,6 +3004,7 @@ async function confirmarAgendaCli() {
   if (!agS.data || !agS.hora) return toast('Escolha data e horário', true);
   const btn = $('ag-confirmar-btn'); btn.disabled = true;
   loading('Reservando');
+  let etapa = 'reserva';
   try {
     if (agS.modo === 'remarcar') {
       if (S.role !== 'dono' && !dataLiberada(agS.data)) throw Object.assign(new Error('DATA'), { amigavel: 'Essa data ainda não está liberada para agendamento.' });
@@ -3041,6 +3047,7 @@ async function confirmarAgendaCli() {
     const lista = itens.map(i => `• ${i.nome}${i.plano ? ' (incluso no plano)' : ' · ' + moeda(i.preco)}`).join('\n');
     const linhaValor = creditoUsado > 0 ? `💰 Total: **${moeda(agS.preco)}** · crédito: **${moeda(creditoUsado)}** · a pagar: **${moeda(falta)}**` : `💰 Total: **${moeda(agS.preco)}**`;
     const fim = falta > 0 ? 'Pague pelo PIX abaixo e envie o comprovante aqui para confirmar.' : 'Seu crédito cobre tudo, não precisa pagar. A barbearia vai confirmar seu horário.';
+    etapa = 'chat';
     const chatRef = await addDoc(collection(db, 'chats'), {
       clienteId: S.cid, clienteNome: S.nome, tipo: 'avulso', planoId: extra.planoId || null, svcId: extra.svcId, svcNome: agS.svc.nome, svcPreco: agS.preco, svcDur: agS.dur, itens, creditoUsado,
       agId, agData: agS.data, agHora: agS.hora, meses: 1, status: 'pendente', vencimento: null,
@@ -3053,7 +3060,8 @@ async function confirmarAgendaCli() {
     abrirChat(chatRef.id);
   } catch (e) {
     if (e.message === 'OCUPADO') { toast('Esse horário acabou de ser ocupado. Escolha outro.', true); escolherDiaAg(agS.data); }
-    else toast(e.amigavel || erroAmigavel(e), true);
+    else if (e.amigavel) toast(e.amigavel, true);
+    else { registrarErro('agendar/' + etapa, e); toast(`${erroAmigavel(e)} (código: ${e.code || e.message || '?'} · ${etapa}). Se continuar, mande um print para a barbearia.`, true); }
   } finally { btn.disabled = false; unloading(); }
 }
 function esperarChat(id) {
@@ -4332,7 +4340,7 @@ async function salvarBalcao() {
 /* ════════ CONFIGURAÇÕES ════════ */
 let cfgMes = new Date(); cfgMes.setDate(1);
 function renderConfig() {
-  CFG_EDIT = structuredClone(CONFIG);
+  CFG_EDIT = clonar(CONFIG);
   const f = (id, v) => { $(id).value = v ?? ''; };
   f('cfg-nome', CFG_EDIT.nome); f('cfg-tel', CFG_EDIT.tel); f('cfg-insta', CFG_EDIT.insta); f('cfg-end', CFG_EDIT.end);
   f('cfg-cidade', CFG_EDIT.cidade); f('cfg-cep', CFG_EDIT.cep); f('cfg-pix-tipo', CFG_EDIT.pixTipo); f('cfg-pix-key', CFG_EDIT.pixKey);
@@ -4393,7 +4401,7 @@ async function salvarConfig() {
   if (cfg.pixKey && !chavePixFormatada(cfg.pixTipo, cfg.pixKey)) return toast('Chave PIX inválida para o tipo escolhido.', true);
   cfg.folgas = cfg.folgas.filter(d => d >= addDias(hoje(), -60)).sort();
   await comLoading('Salvando', async () => {
-    try { await setDoc(doc(db, 'config', 'geral'), { ...cfg, _updatedAt: serverTimestamp() }); CONFIG = mergeConfig(cfg); CFG_EDIT = structuredClone(CONFIG); aplicarMarca(); toast('Configurações salvas!'); }
+    try { await setDoc(doc(db, 'config', 'geral'), { ...cfg, _updatedAt: serverTimestamp() }); CONFIG = mergeConfig(cfg); CFG_EDIT = clonar(CONFIG); aplicarMarca(); toast('Configurações salvas!'); }
     catch (e) { toast(erroAmigavel(e), true); }
   });
 }
@@ -4729,7 +4737,7 @@ let roletaEdit = null, roletaSujo = false;
 function renderRoletaDono() {
   if (roletaEdit && !roletaEdit._comEstoque && D.estoque !== null && !roletaSujo) roletaEdit = null;   // o estoque chegou depois: recalcula
   if (!roletaEdit) {   // o campo mostra quantas unidades ainda restam
-    roletaEdit = structuredClone(roletaCfg(rlAba)); roletaSujo = false;
+    roletaEdit = clonar(roletaCfg(rlAba)); roletaSujo = false;
     Object.defineProperty(roletaEdit, '_comEstoque', { value: D.estoque !== null, enumerable: false });
     roletaEdit.premios.forEach(p => { p.qtd = temQtd(p) ? restante(rlAba, p) : Math.max(0, Number(p.chance) || 0); });
   }
@@ -4778,7 +4786,7 @@ async function salvarRoleta() {
       r.premios.forEach(p => b.set(doc(db, 'roleta_estoque', rlAba + '_' + p.id), { usados: 0 }));
       let semRegra = false;
       try { await b.commit(); } catch (e) { if (e.code !== 'permission-denied') throw e; semRegra = true; await setDoc(doc(db, 'config', 'geral'), { [campo]: r }, { merge: true }); }
-      CONFIG[campo] = structuredClone(r); roletaEdit = null;
+      CONFIG[campo] = clonar(r); roletaEdit = null;
       toast(semRegra ? 'Roleta salva, mas a quantidade só vai valer depois de atualizar as regras do Firebase.' : r.ativa ? `${nome} salva e ativada!` : `${nome} salva (desativada).`, semRegra); renderRoletaDono();
     }
     catch (e) { toast(erroAmigavel(e), true); }
@@ -4966,7 +4974,7 @@ function renderLiberacoes() {
 async function salvarLiberacoes(lista) {
   CFG_EDIT.liberacoes = lista.filter(l => l.fim >= hoje());
   await comLoading('Salvando', async () => {
-    try { await setDoc(doc(db, 'config', 'geral'), { liberacoes: CFG_EDIT.liberacoes }, { merge: true }); CONFIG.liberacoes = structuredClone(CFG_EDIT.liberacoes); renderLiberacoes(); toast('Datas atualizadas para os clientes!'); }
+    try { await setDoc(doc(db, 'config', 'geral'), { liberacoes: CFG_EDIT.liberacoes }, { merge: true }); CONFIG.liberacoes = clonar(CFG_EDIT.liberacoes); renderLiberacoes(); toast('Datas atualizadas para os clientes!'); }
     catch (e) { toast(erroAmigavel(e), true); }
   });
 }
