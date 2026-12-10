@@ -1561,6 +1561,11 @@ async function entrarComUsuario(u, p) {
   }
   throw ultimo;
 }
+/* Envia com o link de volta para o app; se o domínio não estiver autorizado no Firebase, envia sem ele */
+async function comVolta(fn) {
+  try { return await fn({ url: location.origin + location.pathname }); }
+  catch (e) { if (e.code === 'auth/unauthorized-continue-uri' || e.code === 'auth/invalid-continue-uri' || e.code === 'auth/missing-continue-uri') return await fn(undefined); throw e; }
+}
 const escondeEmail = e => { const [a, d] = String(e).split('@'); return a.slice(0, 2) + '***@' + d; };
 const soDigitos = s => String(s || '').replace(/\D/g, '');
 const linkWhats = tel => { let d = soDigitos(tel); if (!d) return ''; if (d.length <= 11) d = '55' + d; return 'https://wa.me/' + d; };
@@ -2871,7 +2876,7 @@ async function enviarLink() {
     let email = null;
     try { const s = await getDoc(doc(db, 'logins', await hashUser(u))); if (s.exists() && s.data().email && !s.data().email.endsWith('@' + DOMINIO_LOGIN)) email = s.data().email; } catch (e) {}
     if (email) {
-      try { await sendPasswordResetEmail(auth, email, { url: location.origin + location.pathname }); } catch (e) { if (e.code !== 'auth/user-not-found') { toast(erroLogin(e), true); return; } email = null; }
+      try { await comVolta(s => sendPasswordResetEmail(auth, email, s)); } catch (e) { if (e.code !== 'auth/user-not-found') { toast(erroLogin(e), true); return; } email = null; }
     }
     $('eq-passo1').hidden = true;
     if (email) { $('eq-ok').hidden = false; $('eq-ok-txt').innerHTML = `Enviamos um link para <b>${esc(escondeEmail(email))}</b>. Abra o e-mail (olhe também o spam), toque no link e crie sua senha nova.`; }
@@ -2888,7 +2893,7 @@ function abrirMeuEmail() {
 async function iniciarEmail(email) {
   const u = auth.currentUser; if (!u) return;
   const user = (getCliente(S.cid) || {}).user || (u.email.endsWith('@' + DOMINIO_LOGIN) ? u.email.split('@')[0] : '');
-  await verifyBeforeUpdateEmail(u, email, { url: location.origin + location.pathname });
+  await comVolta(s => verifyBeforeUpdateEmail(u, email, s));
   if (user) await setDoc(doc(db, 'logins', await hashUser(user)), { uid: u.uid, email, pendente: true });
 }
 async function salvarEmail() {
