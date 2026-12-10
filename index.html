@@ -726,6 +726,7 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
       <div class="form-group"><label class="form-label" for="cad-tel">WhatsApp</label><input class="form-input" type="tel" id="cad-tel" autocomplete="tel" inputmode="tel" placeholder="(31) 99999-0000"/></div>
       <div class="form-group"><label class="form-label" for="cad-nasc">Aniversário (opcional)</label><input class="form-input" type="date" id="cad-nasc"/></div>
       <div class="form-group"><label class="form-label" for="cad-user">Usuário</label><input class="form-input" type="text" id="cad-user" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex: joao123"/></div>
+      <div class="form-group"><label class="form-label" for="cad-email">E-mail (opcional, para recuperar a senha)</label><input class="form-input" type="email" id="cad-email" autocomplete="email" autocapitalize="none" placeholder="seuemail@gmail.com"/></div>
       <div class="form-group"><label class="form-label" for="cad-pass">Senha (mínimo 6 caracteres)</label><div class="pw-wrap"><input class="form-input" type="password" id="cad-pass" autocomplete="new-password" placeholder="••••••"/><button type="button" class="pw-eye" data-act="toggle-pw" data-target="cad-pass" aria-label="Mostrar senha"><i class="ti ti-eye"></i></button></div></div>
       <div class="form-group"><label class="form-label" for="cad-pass2">Confirmar senha</label><input class="form-input" type="password" id="cad-pass2" autocomplete="new-password" placeholder="••••••"/></div>
       <button type="submit" class="btn btn-gold btn-block"><i class="ti ti-user-plus"></i>Criar conta</button>
@@ -1051,7 +1052,7 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
 
     <!-- ═══ CLIENTE ═══ -->
     <section class="section" id="s-minha-area">
-      <div class="section-head"><h1 class="section-title">Minha Área</h1><button class="btn btn-ghost btn-sm" data-act="trocar-senha"><i class="ti ti-key"></i>Trocar senha</button></div>
+      <div class="section-head"><h1 class="section-title">Minha Área</h1><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="meu-email"><i class="ti ti-mail"></i>E-mail</button><button class="btn btn-ghost btn-sm" data-act="trocar-senha"><i class="ti ti-key"></i>Trocar senha</button></div></div>
       <div id="ma-assin"></div>
       <div id="ma-pagamentos"></div>
       <div class="card"><div class="card-header"><span class="card-title"><i class="ti ti-calendar"></i>Meus agendamentos</span></div><div class="card-body" id="meus-ags"></div></div>
@@ -1291,10 +1292,17 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
 
 <div class="modal-overlay" id="m-esqueci" role="dialog" aria-modal="true" aria-labelledby="m-esqueci-t"><div class="modal">
   <div class="modal-head"><img data-img="logo" alt=""/><div class="modal-title" id="m-esqueci-t">Esqueci minha senha</div></div>
-  <p class="cm" style="margin-bottom:.9rem;">Sem problema! A barbearia cria uma senha nova pra você. Escreva seu usuário e toque no botão para pedir pelo WhatsApp.</p>
-  <div class="form-group"><label class="form-label" for="eq-user">Seu usuário (se lembrar)</label><input class="form-input" type="text" id="eq-user" autocapitalize="none" autocomplete="username"/></div>
-  <div class="form-group"><label class="form-label" for="eq-nome">Seu nome</label><input class="form-input" type="text" id="eq-nome" autocomplete="name"/></div>
-  <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="pedir-senha"><i class="ti ti-brand-whatsapp"></i>Pedir nova senha</button></div>
+  <div id="eq-passo1">
+    <p class="cm" style="margin-bottom:.9rem;">Escreva seu usuário. Se você cadastrou um e-mail, mandamos um link para você criar uma senha nova.</p>
+    <div class="form-group"><label class="form-label" for="eq-user">Seu usuário</label><input class="form-input" type="text" id="eq-user" autocapitalize="none" autocomplete="username"/></div>
+    <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="enviar-link"><i class="ti ti-mail"></i>Receber link</button></div>
+  </div>
+  <div id="eq-ok" hidden><div class="note"><i class="ti ti-mail-check"></i><div id="eq-ok-txt"></div></div><div class="modal-footer"><button class="btn btn-gold" data-act="close-modal">Entendi</button></div></div>
+  <div id="eq-wa" hidden>
+    <p class="cm" style="margin-bottom:.9rem;" id="eq-wa-txt"></p>
+    <div class="form-group"><label class="form-label" for="eq-nome">Seu nome</label><input class="form-input" type="text" id="eq-nome" autocomplete="name"/></div>
+    <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="pedir-senha"><i class="ti ti-brand-whatsapp"></i>Pedir pelo WhatsApp</button></div>
+  </div>
 </div></div>
 
 <div class="modal-overlay" id="m-trocar" role="dialog" aria-modal="true" aria-labelledby="m-trocar-t"><div class="modal">
@@ -1303,6 +1311,21 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
   <div class="form-group"><label class="form-label" for="tr-nova">Nova senha (mínimo 6)</label><input class="form-input" type="password" id="tr-nova" autocomplete="new-password"/></div>
   <div class="form-group"><label class="form-label" for="tr-nova2">Repita a nova senha</label><input class="form-input" type="password" id="tr-nova2" autocomplete="new-password"/></div>
   <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="salvar-trocar"><i class="ti ti-check"></i>Salvar</button></div>
+</div></div>
+
+<div class="modal-overlay" id="m-email" role="dialog" aria-modal="true" aria-labelledby="m-email-t"><div class="modal">
+  <div class="modal-head"><img data-img="logo" alt=""/><div class="modal-title" id="m-email-t">E-mail para recuperar a senha</div></div>
+  <div class="note" id="em-status"></div>
+  <div class="form-group"><label class="form-label" for="em-email">Seu e-mail</label><input class="form-input" type="email" id="em-email" autocomplete="email" autocapitalize="none" placeholder="seuemail@gmail.com"/></div>
+  <p class="cm" style="margin-bottom:.9rem;">Vamos mandar um link para confirmar. Depois de confirmar, se esquecer a senha, é só tocar em "Esqueci minha senha".</p>
+  <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="salvar-email"><i class="ti ti-send"></i>Enviar confirmação</button></div>
+</div></div>
+
+<div class="modal-overlay" id="m-novasenha" role="dialog" aria-modal="true" aria-labelledby="m-novasenha-t"><div class="modal">
+  <div class="modal-head"><img data-img="logo" alt=""/><div class="modal-title" id="m-novasenha-t">Criar senha nova</div></div>
+  <div class="form-group"><label class="form-label" for="ns-nova">Nova senha (mínimo 6)</label><input class="form-input" type="password" id="ns-nova" autocomplete="new-password"/></div>
+  <div class="form-group"><label class="form-label" for="ns-nova2">Repita a nova senha</label><input class="form-input" type="password" id="ns-nova2" autocomplete="new-password"/></div>
+  <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="salvar-novasenha"><i class="ti ti-check"></i>Salvar senha</button></div>
 </div></div>
 
 <div class="modal-overlay" id="m-renovar" role="dialog" aria-modal="true" aria-labelledby="m-renovar-t"><div class="modal">
@@ -1454,7 +1477,8 @@ import {
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence,
-  updatePassword, reauthenticateWithCredential, EmailAuthProvider
+  updatePassword, reauthenticateWithCredential, EmailAuthProvider,
+  sendPasswordResetEmail, verifyBeforeUpdateEmail, confirmPasswordReset, applyActionCode
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
@@ -1515,11 +1539,29 @@ async function hashUser(u) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kj:' + normUser(u)));
   return Array.from(new Uint8Array(b)).slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
 }
-async function emailLogin(u) {
-  if (normUser(u) === USUARIO_DONO) return emailDe(u);
-  try { const s = await getDoc(doc(db, 'publico', 'login_' + await hashUser(u))); if (s.exists() && s.data().email) return s.data().email; } catch (e) {}
-  return emailDe(u);
+/* Lista de tentativas de login: e-mail real (logins/<hash>), apelido da senha nova do dono e o e-mail interno.
+   A senha sem o prefixo só vale para o e-mail real (quem redefiniu pela página do Firebase). */
+async function tentativasLogin(u, p) {
+  if (normUser(u) === USUARIO_DONO) return [[emailDe(u), senhaAuth(p)]];
+  const hs = await hashUser(u), lista = [];
+  let real = null, pendente = false;
+  try { const s = await getDoc(doc(db, 'logins', hs)); if (s.exists() && s.data().email) { real = s.data().email; pendente = !!s.data().pendente; } } catch (e) {}
+  if (!real) { try { const s = await getDoc(doc(db, 'publico', 'login_' + hs)); if (s.exists() && s.data().email) real = s.data().email; } catch (e) {} }
+  const ehReal = real && !real.endsWith('@' + DOMINIO_LOGIN);
+  if (real && !pendente) { lista.push([real, senhaAuth(p)]); if (ehReal && p.length >= 6) lista.push([real, p]); }
+  if (real !== emailDe(u)) lista.push([emailDe(u), senhaAuth(p)]);
+  if (real && pendente) { lista.push([real, senhaAuth(p)]); if (ehReal && p.length >= 6) lista.push([real, p]); }
+  return lista;
 }
+async function entrarComUsuario(u, p) {
+  let ultimo = null;
+  for (const [email, senha] of await tentativasLogin(u, p)) {
+    try { return await signInWithEmailAndPassword(auth, email, senha); }
+    catch (e) { ultimo = e; if (!['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-login-credentials'].includes(e.code)) throw e; }
+  }
+  throw ultimo;
+}
+const escondeEmail = e => { const [a, d] = String(e).split('@'); return a.slice(0, 2) + '***@' + d; };
 const soDigitos = s => String(s || '').replace(/\D/g, '');
 const linkWhats = tel => { let d = soDigitos(tel); if (!d) return ''; if (d.length <= 11) d = '55' + d; return 'https://wa.me/' + d; };
 const txt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br/>'); // **negrito** e quebras
@@ -1715,6 +1757,8 @@ function qrImg(texto, px) {
 let resolverAuth; const authPrimeiro = new Promise(r => { resolverAuth = r; });
 let bootFeito = false, primeiroUser = null;
 
+try { auth.languageCode = 'pt-BR'; } catch (e) {}
+setTimeout(tratarLinkFirebase, 0);
 onAuthStateChanged(auth, async user => {
   if (!bootFeito) { primeiroUser = user; resolverAuth(); return; }
   if (cadastrando) return;
@@ -1740,7 +1784,7 @@ async function entrar(user) {
     }
     iniciarOuvintes();
     mostrarApp();
-    dadosProntos.then(() => { checarVencimentoPlano(); registrarPush(); });
+    dadosProntos.then(() => { checarVencimentoPlano(); registrarPush(); conferirEmailConfirmado(); });
   } catch (e) {
     console.error(e);
     const msg = e.code === 'sem-perfil' ? 'Sua conta ainda não foi liberada. Fale com a barbearia.' : erroLogin(e);
@@ -1770,7 +1814,7 @@ async function doLogin() {
   if (!normUser(u)) return mostrarErro('login-error', 'Informe o usuário.');
   if (!p) return mostrarErro('login-error', 'Informe a senha.');
   loading('Entrando');
-  try { await signInWithEmailAndPassword(auth, await emailLogin(u), senhaAuth(p)); }
+  try { await entrarComUsuario(u, p); }
   catch (e) {
     if (normUser(u) === USUARIO_DONO && ['auth/invalid-credential', 'auth/user-not-found', 'auth/invalid-login-credentials'].includes(e.code)) await primeiroAcessoDono(p);
     else mostrarErro('login-error', erroLogin(e));
@@ -1813,7 +1857,9 @@ async function doCadastro() {
     cadastrando = false;
     await entrar(cred.user);
     await dadosProntos;
-    toast(`Bem-vindo, ${primeiroNome(nome)}! Agende seu horário em Serviços.`);
+    const emailCad = ($('cad-email').value || '').trim().toLowerCase();
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailCad)) { try { await iniciarEmail(emailCad); toast(`Bem-vindo, ${primeiroNome(nome)}! Confirme o link que mandamos para ${emailCad}.`); } catch (e) { toast(`Bem-vindo, ${primeiroNome(nome)}! Agende seu horário em Serviços.`); } }
+    else toast(`Bem-vindo, ${primeiroNome(nome)}! Agende seu horário em Serviços.`);
   } catch (e) {
     cadastrando = false;
     mostrarErro('cad-error', erroLogin(e));
@@ -2790,13 +2836,13 @@ async function salvarSenha() {
       const a2 = await getAuthSecundaria();
       // cliente que já tinha acesso: conta nova com apelido de e-mail; quem não tinha: conta com o próprio usuário
       const email = c.user ? `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}@${DOMINIO_LOGIN}` : emailDe(user);
-      if (!c.user) { const ap = await getDoc(doc(db, 'publico', 'login_' + await hashUser(user))).catch(() => null); if (ap && ap.exists()) throw Object.assign(new Error('USADO'), { code: 'auth/email-already-in-use' }); }
+      if (!c.user) { const ap = await getDoc(doc(db, 'logins', await hashUser(user))).catch(() => null); if (ap && ap.exists()) throw Object.assign(new Error('USADO'), { code: 'auth/email-already-in-use' }); }
       const cred = await createUserWithEmailAndPassword(a2, email, senhaAuth(pass));
       const uid = cred.user.uid;
       const b = writeBatch(db);
       b.set(doc(db, 'perfis', uid), { role: 'cliente', clienteId: String(c.id), nome: c.nome, user, criadoEm: serverTimestamp(), senhaPeloDono: true });
       b.set(doc(db, 'clientes', String(c.id)), { uid, user }, { merge: true });
-      if (c.user) b.set(doc(db, 'publico', 'login_' + await hashUser(user)), { email });
+      b.set(doc(db, 'logins', await hashUser(user)), { uid, email, pendente: false });
       await b.commit();
       await signOut(a2).catch(() => {});
       $('sn-ok-user').textContent = user; $('sn-ok-pass').textContent = pass;
@@ -2813,7 +2859,73 @@ function contatoBarbearia() {
   if (CONFIG.tel) return { tel: CONFIG.tel, nome: CONFIG.nome };
   try { return JSON.parse(localStorage.getItem('kj-contato') || 'null') || {}; } catch (e) { return {}; }
 }
-function abrirEsqueci() { $('eq-user').value = $('login-user').value || ''; $('eq-nome').value = ''; openModal('m-esqueci'); }
+function abrirEsqueci() {
+  $('eq-user').value = $('login-user').value || ''; $('eq-nome').value = '';
+  $('eq-passo1').hidden = false; $('eq-ok').hidden = true; $('eq-wa').hidden = true;
+  openModal('m-esqueci');
+}
+async function enviarLink() {
+  const u = normUser($('eq-user').value);
+  if (!u) return toast('Escreva seu usuário.', true);
+  await comLoading('Procurando', async () => {
+    let email = null;
+    try { const s = await getDoc(doc(db, 'logins', await hashUser(u))); if (s.exists() && s.data().email && !s.data().email.endsWith('@' + DOMINIO_LOGIN)) email = s.data().email; } catch (e) {}
+    if (email) {
+      try { await sendPasswordResetEmail(auth, email, { url: location.origin + location.pathname }); } catch (e) { if (e.code !== 'auth/user-not-found') { toast(erroLogin(e), true); return; } email = null; }
+    }
+    $('eq-passo1').hidden = true;
+    if (email) { $('eq-ok').hidden = false; $('eq-ok-txt').innerHTML = `Enviamos um link para <b>${esc(escondeEmail(email))}</b>. Abra o e-mail (olhe também o spam), toque no link e crie sua senha nova.`; }
+    else { $('eq-wa').hidden = false; $('eq-wa-txt').textContent = 'Você ainda não cadastrou um e-mail. Sem problema: peça uma senha nova para a barbearia pelo WhatsApp.'; }
+  });
+}
+function abrirMeuEmail() {
+  const u = auth.currentUser, real = u && u.email && !u.email.endsWith('@' + DOMINIO_LOGIN);
+  $('em-status').innerHTML = real ? `<i class="ti ti-circle-check" style="color:var(--k-green,#4CAF50)"></i><div>E-mail confirmado: <b>${esc(u.email)}</b>. Pode trocar abaixo.</div>`
+    : `<i class="ti ti-info-circle"></i><div>Você ainda não tem um e-mail confirmado. Cadastre para conseguir recuperar a senha sozinho.</div>`;
+  $('em-email').value = real ? u.email : '';
+  openModal('m-email');
+}
+async function iniciarEmail(email) {
+  const u = auth.currentUser; if (!u) return;
+  const user = (getCliente(S.cid) || {}).user || (u.email.endsWith('@' + DOMINIO_LOGIN) ? u.email.split('@')[0] : '');
+  await verifyBeforeUpdateEmail(u, email, { url: location.origin + location.pathname });
+  if (user) await setDoc(doc(db, 'logins', await hashUser(user)), { uid: u.uid, email, pendente: true });
+}
+async function salvarEmail() {
+  const email = $('em-email').value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Escreva um e-mail válido.', true);
+  await comLoading('Enviando', async () => {
+    try { await iniciarEmail(email); closeModal('m-email'); toast(`Enviamos um link para ${email}. Abra e confirme (olhe também o spam).`); }
+    catch (e) { toast(e.code === 'auth/requires-recent-login' ? 'Por segurança, saia e entre de novo no app e tente outra vez.' : e.code === 'auth/email-already-in-use' ? 'Esse e-mail já é usado por outra conta.' : e.code && e.code.startsWith('auth/') ? erroLogin(e) : erroAmigavel(e), true); }
+  });
+}
+/* Depois de confirmar o e-mail, o login passa a usar ele direto */
+async function conferirEmailConfirmado() {
+  const u = auth.currentUser; if (!u || S.role !== 'cliente' || u.email.endsWith('@' + DOMINIO_LOGIN)) return;
+  const user = (getCliente(S.cid) || {}).user; if (!user) return;
+  try { const ref = doc(db, 'logins', await hashUser(user)), s = await getDoc(ref);
+    if (!s.exists() || s.data().pendente || s.data().email !== u.email) await setDoc(ref, { uid: u.uid, email: u.email, pendente: false }); } catch (e) {}
+}
+/* Links que chegam por e-mail (se o modelo do Firebase apontar para o app) */
+let codigoReset = null;
+async function tratarLinkFirebase() {
+  const q = new URLSearchParams(location.search), modo = q.get('mode'), code = q.get('oobCode');
+  if (!modo || !code) return;
+  history.replaceState(null, '', location.pathname);
+  if (modo === 'resetPassword') { codigoReset = code; $('ns-nova').value = ''; $('ns-nova2').value = ''; openModal('m-novasenha'); }
+  else if (modo === 'verifyAndChangeEmail' || modo === 'verifyEmail') {
+    try { await applyActionCode(auth, code); toast('E-mail confirmado! Agora você consegue recuperar a senha sozinho.'); } catch (e) { toast('Esse link já foi usado ou expirou.', true); }
+  }
+}
+async function salvarNovaSenha() {
+  const nova = $('ns-nova').value, nova2 = $('ns-nova2').value;
+  if (nova.length < 6) return toast('A senha precisa ter pelo menos 6 caracteres.', true);
+  if (nova !== nova2) return toast('As duas senhas não são iguais.', true);
+  await comLoading('Salvando', async () => {
+    try { await confirmPasswordReset(auth, codigoReset, senhaAuth(nova)); closeModal('m-novasenha'); toast('Senha nova salva! Entre com seu usuário e a senha nova.'); }
+    catch (e) { toast(e.code === 'auth/expired-action-code' || e.code === 'auth/invalid-action-code' ? 'Esse link expirou. Peça outro em "Esqueci minha senha".' : erroLogin(e), true); }
+  });
+}
 function pedirSenha() {
   const u = normUser($('eq-user').value), nome = $('eq-nome').value.trim(), ct = contatoBarbearia();
   const msg = `Olá! Esqueci minha senha do app da ${ct.nome || 'KJota'} 💈\n${nome ? 'Meu nome: ' + nome + '\n' : ''}${u ? 'Meu usuário: ' + u + '\n' : ''}Pode criar uma senha nova pra mim?`;
@@ -2829,7 +2941,8 @@ async function salvarTrocar() {
   if (nova !== nova2) return toast('As duas senhas novas não são iguais.', true);
   await comLoading('Salvando senha', async () => {
     try {
-      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, senhaAuth(atual)));
+      try { await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, senhaAuth(atual))); }
+      catch (e1) { if (atual.length < 6) throw e1; await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, atual)); }
       await updatePassword(u, senhaAuth(nova));
       closeModal('m-trocar'); toast('Senha trocada! Use a nova da próxima vez.');
     } catch (e) { toast(['auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials'].includes(e.code) ? 'A senha atual está errada.' : e.code && e.code.startsWith('auth/') ? erroLogin(e) : erroAmigavel(e), true); }
@@ -5386,7 +5499,7 @@ const ACT = {
   'modal-plano': () => abrirModalPlano(), 'editar-plano': el => abrirModalPlano(el.dataset.id), 'salvar-plano': salvarPlano, 'excluir-plano': el => excluirPlano(el.dataset.id),
   'pl-add-item': () => $('pl-itens').insertAdjacentHTML('beforeend', linhaItemPlano('')),
   'pl-rem-item': el => { if ($('pl-itens').children.length > 1) el.closest('.item-edit-row').remove(); else el.closest('.item-edit-row').querySelector('input').value = ''; },
-  'modal-assin': () => abrirModalAssin(), 'assin-cli': el => abrirModalAssin(el.dataset.id), 'assin-venc': el => abrirVenc(el.dataset.id), 'cli-senha': () => abrirSenha(cliEditId), 'salvar-senha': salvarSenha, 'esqueci-senha': abrirEsqueci, 'pedir-senha': pedirSenha, 'trocar-senha': abrirTrocar, 'salvar-trocar': salvarTrocar, 'ass-pagou': el => abrirPagou(el.dataset.id), 'ep-pagou': () => abrirPagou(vencEditId), 'salvar-pagou': salvarPagou, 'ep-encerrar': () => { closeModal('m-venc'); cancelarAssin(vencEditId); }, 'venda-loja': () => abrirModalAssin('__loja'), 'ctl-sit': el => { ctlSit = el.dataset.f; renderControle(); }, 'ctl-ori': el => { ctlOri = el.dataset.f; renderControle(); }, 'lembrou-plano': el => marcarLembrado(el.dataset.id), 'ir-controle': () => { ctlSit = 'atencao'; goTo('controle'); }, 'salvar-venc': salvarVenc, 'renovar-chat': el => renovarPeloChat(el.dataset.id), 'renovar-loja': el => renovarNaLoja(el.dataset.id), 'renovar-depois': adiarRenovacao, 'salvar-assin': salvarAssin, 'cancelar-assin': el => cancelarAssin(el.dataset.id),
+  'modal-assin': () => abrirModalAssin(), 'assin-cli': el => abrirModalAssin(el.dataset.id), 'assin-venc': el => abrirVenc(el.dataset.id), 'cli-senha': () => abrirSenha(cliEditId), 'salvar-senha': salvarSenha, 'esqueci-senha': abrirEsqueci, 'enviar-link': enviarLink, 'meu-email': abrirMeuEmail, 'salvar-email': salvarEmail, 'salvar-novasenha': salvarNovaSenha, 'pedir-senha': pedirSenha, 'trocar-senha': abrirTrocar, 'salvar-trocar': salvarTrocar, 'ass-pagou': el => abrirPagou(el.dataset.id), 'ep-pagou': () => abrirPagou(vencEditId), 'salvar-pagou': salvarPagou, 'ep-encerrar': () => { closeModal('m-venc'); cancelarAssin(vencEditId); }, 'venda-loja': () => abrirModalAssin('__loja'), 'ctl-sit': el => { ctlSit = el.dataset.f; renderControle(); }, 'ctl-ori': el => { ctlOri = el.dataset.f; renderControle(); }, 'lembrou-plano': el => marcarLembrado(el.dataset.id), 'ir-controle': () => { ctlSit = 'atencao'; goTo('controle'); }, 'salvar-venc': salvarVenc, 'renovar-chat': el => renovarPeloChat(el.dataset.id), 'renovar-loja': el => renovarNaLoja(el.dataset.id), 'renovar-depois': adiarRenovacao, 'salvar-assin': salvarAssin, 'cancelar-assin': el => cancelarAssin(el.dataset.id),
   'modal-cx': () => openModal('m-cx'), 'salvar-cx': salvarCx, 'excluir-cx': el => excluirCx(el.dataset.id),
   'cx-periodo': el => { cxPeriodo = el.dataset.p; renderCaixa(); },
   'chat-filtro': el => { chatFiltro = el.dataset.f; document.querySelectorAll('[data-act="chat-filtro"]').forEach(b => b.setAttribute('aria-pressed', b === el)); renderChats(); },
