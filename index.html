@@ -404,6 +404,10 @@ body[data-tema="anonovo"] .spl-fill{background:linear-gradient(90deg,#8A6E2E,#FF
 .as-cortesia small{display:block;}
 .as-tem{background:linear-gradient(135deg,#1A1200,#2A1E00);border:1px solid var(--k-gold-dim);border-radius:12px;padding:.9rem;margin-bottom:1rem;}
 .as-tem .btn{width:100%;margin-top:.55rem;justify-content:center;}
+.link-esqueci{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:.9rem;background:none;border:0;color:var(--k-gold);font:inherit;font-size:14px;cursor:pointer;padding:.4rem;}
+.link-esqueci:hover{text-decoration:underline;}
+.sn-cartao{background:linear-gradient(135deg,#1A1200,#2A1E00);border:1px solid var(--k-gold-dim);border-radius:12px;padding:1rem;margin-bottom:1rem;text-align:center;}
+.sn-cartao b{display:block;font-size:24px;color:var(--k-gold);letter-spacing:1px;}
 .vc-mes{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--k-card,#161616);border:1px solid var(--k-gold-dim);border-radius:10px;padding:.5rem;margin:.35rem 0 .7rem;}
 .vc-mes b{color:var(--k-gold);font-size:17px;}
 .renovar-aviso{display:flex;gap:10px;align-items:flex-start;background:linear-gradient(135deg,#1A1200,#2A1E00);border:1px solid var(--k-gold-dim);border-radius:12px;padding:.9rem;margin-bottom:1rem;font-size:14px;line-height:1.5;}
@@ -713,6 +717,7 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
       <div class="form-group"><label class="form-label" for="login-pass">Senha</label><div class="pw-wrap"><input class="form-input" type="password" id="login-pass" autocomplete="current-password" placeholder="••••••"/><button type="button" class="pw-eye" data-act="toggle-pw" data-target="login-pass" aria-label="Mostrar senha"><i class="ti ti-eye"></i></button></div></div>
       <button type="submit" class="btn btn-gold btn-block"><i class="ti ti-login"></i>Entrar</button>
       <div class="form-error" id="login-error" role="alert" hidden></div>
+      <button type="button" class="link-esqueci" data-act="esqueci-senha"><i class="ti ti-key"></i>Esqueci minha senha</button>
     </form>
 
     <form id="form-cadastro" role="tabpanel" aria-labelledby="tab-cadastro" novalidate hidden>
@@ -1046,7 +1051,7 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
 
     <!-- ═══ CLIENTE ═══ -->
     <section class="section" id="s-minha-area">
-      <h1 class="section-title" style="margin-bottom:1rem;">Minha Área</h1>
+      <div class="section-head"><h1 class="section-title">Minha Área</h1><button class="btn btn-ghost btn-sm" data-act="trocar-senha"><i class="ti ti-key"></i>Trocar senha</button></div>
       <div id="ma-assin"></div>
       <div id="ma-pagamentos"></div>
       <div class="card"><div class="card-header"><span class="card-title"><i class="ti ti-calendar"></i>Meus agendamentos</span></div><div class="card-body" id="meus-ags"></div></div>
@@ -1208,6 +1213,7 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
     <div class="form-group"><label class="form-label" for="cl-pass">Senha</label><input class="form-input" type="password" id="cl-pass" autocomplete="new-password"/></div>
   </div>
   </div>
+  <button class="btn btn-outline btn-block" id="cl-senha-btn" data-act="cli-senha" hidden style="margin-top:.4rem;"><i class="ti ti-key"></i><span id="cl-senha-txt">Nova senha do app</span></button>
   <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="salvar-cli"><i class="ti ti-check"></i>Salvar</button></div>
 </div></div>
 
@@ -1266,6 +1272,37 @@ function kjImgs(){document.querySelectorAll('img[data-img]').forEach(function(i)
   <div class="form-group" id="ep-val-grupo"><label class="form-label" for="ep-val">Mensalidade (R$)</label><input class="form-input" type="number" step="0.01" min="0" id="ep-val"/></div>
   <div class="form-group"><label class="check-item"><input type="checkbox" id="ep-cortesia" data-change="ep-cortesia"/>🎁 Cortesia (de graça)</label></div>
   <div class="modal-footer" style="flex-wrap:wrap;"><button class="btn btn-danger btn-sm" data-act="ep-encerrar" style="margin-right:auto;"><i class="ti ti-x"></i>Encerrar plano</button><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="salvar-venc"><i class="ti ti-check"></i>Salvar</button></div>
+</div></div>
+
+<div class="modal-overlay" id="m-senha" role="dialog" aria-modal="true" aria-labelledby="m-senha-t"><div class="modal">
+  <div class="modal-head"><img data-img="logo" alt=""/><div class="modal-title" id="m-senha-t">Nova senha</div></div>
+  <div id="sn-form">
+    <p class="cm" id="sn-info" style="margin-bottom:.8rem;"></p>
+    <div class="form-group" id="sn-user-grupo"><label class="form-label" for="sn-user">Usuário</label><input class="form-input" type="text" id="sn-user" autocapitalize="none" autocomplete="off"/></div>
+    <div class="form-group"><label class="form-label" for="sn-pass">Nova senha</label><input class="form-input" type="text" id="sn-pass" inputmode="numeric" autocomplete="off"/></div>
+    <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="salvar-senha"><i class="ti ti-check"></i>Criar senha</button></div>
+  </div>
+  <div id="sn-ok" hidden>
+    <div class="sn-cartao"><div class="cm">Usuário</div><b id="sn-ok-user"></b><div class="cm" style="margin-top:.5rem;">Senha</div><b id="sn-ok-pass"></b></div>
+    <a class="btn btn-gold btn-block" id="sn-wa" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i>Enviar para o cliente no WhatsApp</a>
+    <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Fechar</button></div>
+  </div>
+</div></div>
+
+<div class="modal-overlay" id="m-esqueci" role="dialog" aria-modal="true" aria-labelledby="m-esqueci-t"><div class="modal">
+  <div class="modal-head"><img data-img="logo" alt=""/><div class="modal-title" id="m-esqueci-t">Esqueci minha senha</div></div>
+  <p class="cm" style="margin-bottom:.9rem;">Sem problema! A barbearia cria uma senha nova pra você. Escreva seu usuário e toque no botão para pedir pelo WhatsApp.</p>
+  <div class="form-group"><label class="form-label" for="eq-user">Seu usuário (se lembrar)</label><input class="form-input" type="text" id="eq-user" autocapitalize="none" autocomplete="username"/></div>
+  <div class="form-group"><label class="form-label" for="eq-nome">Seu nome</label><input class="form-input" type="text" id="eq-nome" autocomplete="name"/></div>
+  <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="pedir-senha"><i class="ti ti-brand-whatsapp"></i>Pedir nova senha</button></div>
+</div></div>
+
+<div class="modal-overlay" id="m-trocar" role="dialog" aria-modal="true" aria-labelledby="m-trocar-t"><div class="modal">
+  <div class="modal-head"><img data-img="logo" alt=""/><div class="modal-title" id="m-trocar-t">Trocar senha</div></div>
+  <div class="form-group"><label class="form-label" for="tr-atual">Senha atual</label><input class="form-input" type="password" id="tr-atual" autocomplete="current-password"/></div>
+  <div class="form-group"><label class="form-label" for="tr-nova">Nova senha (mínimo 6)</label><input class="form-input" type="password" id="tr-nova" autocomplete="new-password"/></div>
+  <div class="form-group"><label class="form-label" for="tr-nova2">Repita a nova senha</label><input class="form-input" type="password" id="tr-nova2" autocomplete="new-password"/></div>
+  <div class="modal-footer"><button class="btn btn-ghost" data-act="close-modal">Cancelar</button><button class="btn btn-gold" data-act="salvar-trocar"><i class="ti ti-check"></i>Salvar</button></div>
 </div></div>
 
 <div class="modal-overlay" id="m-renovar" role="dialog" aria-modal="true" aria-labelledby="m-renovar-t"><div class="modal">
@@ -1416,7 +1453,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence
+  createUserWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence,
+  updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
@@ -1471,6 +1509,17 @@ const DIAS_LONGO = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sáb
 const normUser = u => String(u || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
 const emailDe = u => normUser(u) + '@' + DOMINIO_LOGIN;
 const senhaAuth = p => PREFIXO_SENHA + p;
+/* Senha nova criada pelo dono: o cliente continua com o mesmo usuário, mas o login passa a usar outra conta
+   do Firebase (um apelido de e-mail). O apelido fica em publico/login_<hash do usuário>, sem o nome visível. */
+async function hashUser(u) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kj:' + normUser(u)));
+  return Array.from(new Uint8Array(b)).slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+async function emailLogin(u) {
+  if (normUser(u) === USUARIO_DONO) return emailDe(u);
+  try { const s = await getDoc(doc(db, 'publico', 'login_' + await hashUser(u))); if (s.exists() && s.data().email) return s.data().email; } catch (e) {}
+  return emailDe(u);
+}
 const soDigitos = s => String(s || '').replace(/\D/g, '');
 const linkWhats = tel => { let d = soDigitos(tel); if (!d) return ''; if (d.length <= 11) d = '55' + d; return 'https://wa.me/' + d; };
 const txt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br/>'); // **negrito** e quebras
@@ -1721,7 +1770,7 @@ async function doLogin() {
   if (!normUser(u)) return mostrarErro('login-error', 'Informe o usuário.');
   if (!p) return mostrarErro('login-error', 'Informe a senha.');
   loading('Entrando');
-  try { await signInWithEmailAndPassword(auth, emailDe(u), senhaAuth(p)); }
+  try { await signInWithEmailAndPassword(auth, await emailLogin(u), senhaAuth(p)); }
   catch (e) {
     if (normUser(u) === USUARIO_DONO && ['auth/invalid-credential', 'auth/user-not-found', 'auth/invalid-login-credentials'].includes(e.code)) await primeiroAcessoDono(p);
     else mostrarErro('login-error', erroLogin(e));
@@ -1826,7 +1875,11 @@ function iniciarOuvintes() {
     if (ordem) D[chave].sort(ordem);
   });
 
-  ouvir('config', doc(db, 'config', 'geral'), snap => { CONFIG = mergeConfig(snap.exists() ? snap.data() : null); aplicarMarca(); });
+  ouvir('config', doc(db, 'config', 'geral'), snap => {
+    CONFIG = mergeConfig(snap.exists() ? snap.data() : null); aplicarMarca();
+    const ct = { tel: CONFIG.tel || '', nome: CONFIG.nome || '' };
+    try { if (localStorage.getItem('kj-contato') !== JSON.stringify(ct)) { localStorage.setItem('kj-contato', JSON.stringify(ct)); if (S.role === 'dono') setDoc(doc(db, 'publico', 'contato'), ct).catch(() => {}); } } catch (e) {}
+  });
   // quantas unidades de cada prêmio da roleta já saíram (se as regras ainda não liberarem, a roleta funciona sem limite)
   unsubs.push(onSnapshot(collection(db, 'roleta_estoque'), snap => { D.estoque = Object.fromEntries(snap.docs.map(d => [d.id, Number(d.data().usados) || 0])); agendarRender(); }, () => { D.estoque = null; }));
   lista('servicos', 'servicos', collection(db, 'servicos'), (a, b) => String(a.nome).localeCompare(String(b.nome)));
@@ -2711,6 +2764,76 @@ async function getAuthSecundaria() {
     await setPersistence(authSecundaria, inMemoryPersistence);
   }
   return authSecundaria;
+}
+let senhaCid = null;
+const senhaAleatoria = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+function abrirSenha(cid) {
+  const c = getCliente(cid); if (!c) return;
+  senhaCid = cid; closeModal('m-cl');
+  $('sn-form').hidden = false; $('sn-ok').hidden = true;
+  $('m-senha-t').textContent = c.user ? 'Nova senha' : 'Criar acesso ao app';
+  $('sn-info').innerHTML = c.user ? `<b>${esc(c.nome)}</b> vai continuar entrando com o usuário <b>${esc(c.user)}</b>, só que com a senha abaixo. Pode mudar se quiser.`
+    : `Crie um usuário e uma senha para <b>${esc(c.nome)}</b> entrar no app. Os planos e o histórico dele continuam os mesmos.`;
+  $('sn-user-grupo').hidden = !!c.user;
+  $('sn-user').value = c.user || normUser(primeiroNome(c.nome));
+  $('sn-pass').value = senhaAleatoria();
+  openModal('m-senha');
+}
+async function salvarSenha() {
+  const c = getCliente(senhaCid); if (!c) return;
+  const user = c.user || normUser($('sn-user').value), pass = $('sn-pass').value.trim();
+  if (!user || user.length < 3) return toast('O usuário precisa ter pelo menos 3 letras.', true);
+  if (user === USUARIO_DONO) return toast('Esse usuário é reservado.', true);
+  if (pass.length < 6) return toast('A senha precisa ter pelo menos 6 caracteres.', true);
+  await comLoading('Criando senha', async () => {
+    try {
+      const a2 = await getAuthSecundaria();
+      // cliente que já tinha acesso: conta nova com apelido de e-mail; quem não tinha: conta com o próprio usuário
+      const email = c.user ? `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}@${DOMINIO_LOGIN}` : emailDe(user);
+      if (!c.user) { const ap = await getDoc(doc(db, 'publico', 'login_' + await hashUser(user))).catch(() => null); if (ap && ap.exists()) throw Object.assign(new Error('USADO'), { code: 'auth/email-already-in-use' }); }
+      const cred = await createUserWithEmailAndPassword(a2, email, senhaAuth(pass));
+      const uid = cred.user.uid;
+      const b = writeBatch(db);
+      b.set(doc(db, 'perfis', uid), { role: 'cliente', clienteId: String(c.id), nome: c.nome, user, criadoEm: serverTimestamp(), senhaPeloDono: true });
+      b.set(doc(db, 'clientes', String(c.id)), { uid, user }, { merge: true });
+      if (c.user) b.set(doc(db, 'publico', 'login_' + await hashUser(user)), { email });
+      await b.commit();
+      await signOut(a2).catch(() => {});
+      $('sn-ok-user').textContent = user; $('sn-ok-pass').textContent = pass;
+      const msg = `Olá, ${primeiroNome(c.nome)}! Aqui é da ${CONFIG.nome || 'KJota Barbearia'} 💈\n\nSeu acesso ao app:\n👤 Usuário: *${user}*\n🔑 Senha: *${pass}*\n\nEntre em ${location.origin}\nDepois, se quiser, troque a senha em Minha Área → Trocar senha.`;
+      const wa = linkWhats(c.tel);
+      $('sn-wa').href = (wa || 'https://wa.me/') + '?text=' + encodeURIComponent(msg);
+      $('sn-form').hidden = true; $('sn-ok').hidden = false;
+      toast('Senha criada! Mande para o cliente.');
+    } catch (e) { toast(e.code === 'auth/email-already-in-use' ? 'Esse usuário já existe. Escolha outro.' : e.code && e.code.startsWith('auth/') ? erroLogin(e) : erroAmigavel(e), true); }
+  });
+}
+/* ── Cliente: esqueci a senha (pede pelo WhatsApp) e trocar a senha ── */
+function contatoBarbearia() {
+  if (CONFIG.tel) return { tel: CONFIG.tel, nome: CONFIG.nome };
+  try { return JSON.parse(localStorage.getItem('kj-contato') || 'null') || {}; } catch (e) { return {}; }
+}
+function abrirEsqueci() { $('eq-user').value = $('login-user').value || ''; $('eq-nome').value = ''; openModal('m-esqueci'); }
+function pedirSenha() {
+  const u = normUser($('eq-user').value), nome = $('eq-nome').value.trim(), ct = contatoBarbearia();
+  const msg = `Olá! Esqueci minha senha do app da ${ct.nome || 'KJota'} 💈\n${nome ? 'Meu nome: ' + nome + '\n' : ''}${u ? 'Meu usuário: ' + u + '\n' : ''}Pode criar uma senha nova pra mim?`;
+  const wa = linkWhats(ct.tel);
+  window.open((wa || 'https://wa.me/') + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  closeModal('m-esqueci');
+}
+function abrirTrocar() { ['tr-atual', 'tr-nova', 'tr-nova2'].forEach(i => { $(i).value = ''; }); openModal('m-trocar'); }
+async function salvarTrocar() {
+  const atual = $('tr-atual').value, nova = $('tr-nova').value, nova2 = $('tr-nova2').value, u = auth.currentUser;
+  if (!u) return;
+  if (nova.length < 6) return toast('A nova senha precisa ter pelo menos 6 caracteres.', true);
+  if (nova !== nova2) return toast('As duas senhas novas não são iguais.', true);
+  await comLoading('Salvando senha', async () => {
+    try {
+      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, senhaAuth(atual)));
+      await updatePassword(u, senhaAuth(nova));
+      closeModal('m-trocar'); toast('Senha trocada! Use a nova da próxima vez.');
+    } catch (e) { toast(['auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials'].includes(e.code) ? 'A senha atual está errada.' : e.code && e.code.startsWith('auth/') ? erroLogin(e) : erroAmigavel(e), true); }
+  });
 }
 async function salvarCli() {
   if (cliEditId) return salvarEdicaoCli();
@@ -3674,10 +3797,11 @@ function abrirEditarCli(cid) {
   $('m-cl-t').textContent = 'Editar cliente';
   $('cl-nome').value = c.nome || ''; $('cl-tel').value = c.tel || ''; $('cl-nasc').value = c.nasc || ''; $('cl-obs').value = c.obs || '';
   $('cl-login-wrap').hidden = true;
+  $('cl-senha-btn').hidden = false; $('cl-senha-txt').textContent = c.user ? `Nova senha do app (usuário: ${c.user})` : 'Criar acesso ao app';
   openModal('m-cl');
 }
 function abrirNovoCli() {
-  cliEditId = null;
+  cliEditId = null; $('cl-senha-btn').hidden = true;
   $('m-cl-t').textContent = 'Novo cliente';
   ['cl-nome', 'cl-tel', 'cl-nasc', 'cl-obs', 'cl-user', 'cl-pass'].forEach(i => { $(i).value = ''; });
   $('cl-login-wrap').hidden = false;
@@ -5180,6 +5304,7 @@ async function temaPublico() {
     const s = await Promise.race([getDoc(doc(db, 'publico', 'tema')), new Promise((_, rej) => setTimeout(() => rej(new Error('lento')), 1200))]);
     if (s.exists()) { const d = s.data(); aplicarTema(temaAtivo({ tema: d.tema || 'padrao' })); }
   } catch (e) {}
+  try { const c = await getDoc(doc(db, 'publico', 'contato')); if (c.exists() && c.data().tel) localStorage.setItem('kj-contato', JSON.stringify(c.data())); } catch (e) {}
 }
 
 /* ════════ EVENTOS ════════ */
@@ -5261,7 +5386,7 @@ const ACT = {
   'modal-plano': () => abrirModalPlano(), 'editar-plano': el => abrirModalPlano(el.dataset.id), 'salvar-plano': salvarPlano, 'excluir-plano': el => excluirPlano(el.dataset.id),
   'pl-add-item': () => $('pl-itens').insertAdjacentHTML('beforeend', linhaItemPlano('')),
   'pl-rem-item': el => { if ($('pl-itens').children.length > 1) el.closest('.item-edit-row').remove(); else el.closest('.item-edit-row').querySelector('input').value = ''; },
-  'modal-assin': () => abrirModalAssin(), 'assin-cli': el => abrirModalAssin(el.dataset.id), 'assin-venc': el => abrirVenc(el.dataset.id), 'ass-pagou': el => abrirPagou(el.dataset.id), 'ep-pagou': () => abrirPagou(vencEditId), 'salvar-pagou': salvarPagou, 'ep-encerrar': () => { closeModal('m-venc'); cancelarAssin(vencEditId); }, 'venda-loja': () => abrirModalAssin('__loja'), 'ctl-sit': el => { ctlSit = el.dataset.f; renderControle(); }, 'ctl-ori': el => { ctlOri = el.dataset.f; renderControle(); }, 'lembrou-plano': el => marcarLembrado(el.dataset.id), 'ir-controle': () => { ctlSit = 'atencao'; goTo('controle'); }, 'salvar-venc': salvarVenc, 'renovar-chat': el => renovarPeloChat(el.dataset.id), 'renovar-loja': el => renovarNaLoja(el.dataset.id), 'renovar-depois': adiarRenovacao, 'salvar-assin': salvarAssin, 'cancelar-assin': el => cancelarAssin(el.dataset.id),
+  'modal-assin': () => abrirModalAssin(), 'assin-cli': el => abrirModalAssin(el.dataset.id), 'assin-venc': el => abrirVenc(el.dataset.id), 'cli-senha': () => abrirSenha(cliEditId), 'salvar-senha': salvarSenha, 'esqueci-senha': abrirEsqueci, 'pedir-senha': pedirSenha, 'trocar-senha': abrirTrocar, 'salvar-trocar': salvarTrocar, 'ass-pagou': el => abrirPagou(el.dataset.id), 'ep-pagou': () => abrirPagou(vencEditId), 'salvar-pagou': salvarPagou, 'ep-encerrar': () => { closeModal('m-venc'); cancelarAssin(vencEditId); }, 'venda-loja': () => abrirModalAssin('__loja'), 'ctl-sit': el => { ctlSit = el.dataset.f; renderControle(); }, 'ctl-ori': el => { ctlOri = el.dataset.f; renderControle(); }, 'lembrou-plano': el => marcarLembrado(el.dataset.id), 'ir-controle': () => { ctlSit = 'atencao'; goTo('controle'); }, 'salvar-venc': salvarVenc, 'renovar-chat': el => renovarPeloChat(el.dataset.id), 'renovar-loja': el => renovarNaLoja(el.dataset.id), 'renovar-depois': adiarRenovacao, 'salvar-assin': salvarAssin, 'cancelar-assin': el => cancelarAssin(el.dataset.id),
   'modal-cx': () => openModal('m-cx'), 'salvar-cx': salvarCx, 'excluir-cx': el => excluirCx(el.dataset.id),
   'cx-periodo': el => { cxPeriodo = el.dataset.p; renderCaixa(); },
   'chat-filtro': el => { chatFiltro = el.dataset.f; document.querySelectorAll('[data-act="chat-filtro"]').forEach(b => b.setAttribute('aria-pressed', b === el)); renderChats(); },
